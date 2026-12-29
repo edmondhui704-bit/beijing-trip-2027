@@ -24,6 +24,8 @@ window.TRIP_NEAR = {
     nanluoguxiang: "shichahai",
     baqi: "shichahai",
     shichahai: "shichahai",
+    gongwangfu: "shichahai",
+    houhai: "shichahai",
     yaer: "shichahai",
     /* 1/6 故宮・前門線 */
     wangfujing: "gugong",
