@@ -719,13 +719,48 @@ button.tl-row-btn:active { background: #FAF6F0; border-radius: 12px; }
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-/* 結算（琪／楹 應還銘） */
+/* 每日最底：當日花費總數 */
+.day-total {
+  margin-top: 12px;
+  padding: 13px 16px 12px;
+  background: #FFFDF8;
+  border: 1.5px solid #F0DFC6;
+}
+.day-total-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.day-total-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: .02em;
+}
+.day-total-head b {
+  font-size: 20px;
+  font-weight: 800;
+  color: #95560F;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.day-total-sub { font-size: 11.5px; color: #9A9187; margin-top: 3px; }
+
+/* 最後一天：全程結算（琪／楹 應還給銘） */
 .plan-settle {
   margin-top: 12px;
   padding: 13px 16px 12px;
   background: #fff;
   border-radius: 16px;
   box-shadow: var(--shadow);
+}
+.settle-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: .12em;
+  margin-bottom: 6px;
 }
 .settle-head {
   display: flex;
