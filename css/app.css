@@ -1684,6 +1684,121 @@ button.tl-row-btn:active { background: #FAF6F0; border-radius: 12px; }
 .off-note b { color: var(--ink-2); }
 
 /* ---------------------------------------------------------------------
+ * 主頁頂：航班實時卡
+ * ------------------------------------------------------------------- */
+.flt-card {
+  margin-bottom: 12px;
+  padding: 12px 14px 11px;
+  border: 1.5px solid #D6E3F2;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5F9FF 100%);
+}
+.flt-card.flt-board {
+  border-color: #F0B45A;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF4DF 100%);
+}
+.flt-card.flt-air {
+  border-color: #9CC4EE;
+  background: linear-gradient(180deg, #F7FBFF 0%, #E8F2FD 100%);
+}
+.flt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.flt-tabs { display: flex; gap: 6px; }
+.flt-tab {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.flt-tab.active { background: #1F5FA8; border-color: #1F5FA8; color: #fff; }
+.flt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #1F5FA8;
+  background: #E3EFFC;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.flt-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2F7BFF;
+  display: inline-block;
+  animation: fltPulse 1.8s ease-out infinite;
+}
+.flt-board .flt-badge { color: #8A4B12; background: #FFE7C2; }
+.flt-board .flt-dot { background: #D9791B; }
+.flt-air .flt-badge { color: #17457E; background: #D6E7FA; }
+@keyframes fltPulse {
+  0% { box-shadow: 0 0 0 0 rgba(47, 123, 255, .5); }
+  70% { box-shadow: 0 0 0 6px rgba(47, 123, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(47, 123, 255, 0); }
+}
+.flt-route { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.flt-end { display: flex; flex-direction: column; min-width: 0; }
+.flt-end b { font-size: 23px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.15; letter-spacing: -0.01em; }
+.flt-end span { font-size: 11.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.flt-end.right { align-items: flex-end; text-align: right; }
+.flt-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; position: relative; padding-top: 2px; }
+.flt-mid::before {
+  content: '';
+  position: absolute;
+  top: 15px; left: 4px; right: 4px;
+  height: 0;
+  border-top: 1.5px dashed #B9CBE0;
+}
+.flt-plane {
+  position: relative;
+  z-index: 1;
+  font-style: normal;
+  font-size: 16px;
+  line-height: 1;
+  color: #1F5FA8;
+  background: #F7FBFF;
+  padding: 0 6px;
+  transform: rotate(0deg);
+}
+.flt-mid em { font-style: normal; font-size: 11.5px; font-weight: 800; color: #1F5FA8; white-space: nowrap; margin-top: 2px; }
+.flt-mid small { font-size: 10.5px; color: #9A9187; white-space: nowrap; }
+.flt-date { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.flt-live { margin-top: 9px; padding: 9px 11px; border-radius: 12px; background: #F1F6FC; }
+.flt-board .flt-live { background: #FFF0D5; }
+.flt-air .flt-live { background: #DDECFB; }
+.flt-main { font-size: 17px; font-weight: 800; color: #17457E; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.flt-board .flt-main { color: #8A4B12; }
+.flt-sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.45; }
+.flt-grid { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 7px; margin-top: 9px; }
+.flt-cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: #F5F9FE;
+  border-radius: 11px;
+  padding: 7px 9px 6px;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+}
+.flt-cell span { font-size: 10.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.flt-cell b { font-size: 14.5px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.flt-gate { background: #EAF3FD; cursor: pointer; }
+button.flt-gate:active { transform: scale(.97); }
+.flt-gate b { color: #1F5FA8; }
+.flt-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 8px; font-size: 11px; color: #9A9187; flex-wrap: wrap; }
+.flt-link { color: #1F5FA8; font-weight: 700; text-decoration: none; white-space: nowrap; }
+
+/* ---------------------------------------------------------------------
  * 檢閱模式 / 擁有者模式
  * ------------------------------------------------------------------- */
 .viewer-banner {
