@@ -9,6 +9,6 @@
  * syncUrl：（預留）之後如果做了遠端同步後端，在這裏填 API 網址。
  * ===================================================================== */
 window.TRIP_CONFIG = {
-  ownerHash: "7caa3e2f1005ff5338a3644321abd33447d98b2d78d25c84d01094c6dc92b75c",
+  ownerHash: "762589f3e4eaa2e17e964d5cad9d3a7053af8d6556af1a4bec3ee85047140c3d",
   syncUrl: ""
 };
