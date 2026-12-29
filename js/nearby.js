@@ -27,7 +27,8 @@ window.TRIP_NEAR = {
     gongwangfu: "shichahai",
     houhai: "shichahai",
     yaer: "shichahai",
-    /* 1/6 故宮・前門線 */
+    /* 1/6 故宮・角樓・前門線 */
+    jiaolou: "gugong",
     wangfujing: "gugong",
     wumen: "gugong",
     gugong: "gugong",
@@ -44,7 +45,8 @@ window.TRIP_NEAR = {
     threeb: "universal",
     rides: "universal",
     quanjude: "universal",
-    /* 1/8 頤和園・五道營・國貿 */
+    /* 1/8 頤和園・圓明園・國貿 */
+    yuanmingyuan: "yiheyuan",
     yiheyuan: "yiheyuan",
     foxiangge: "yiheyuan",
     xinjiangongmen: "yiheyuan",
@@ -57,8 +59,10 @@ window.TRIP_NEAR = {
     mutianyu: "mutianyu",
     schoolhouse: "mutianyu",
     brickyard: "mutianyu",
-    /* 1/10 天壇 */
+    /* 1/10 天壇・前門・國家博物館・天安門 */
     tiantan: "tiantan",
+    guobo: "gugong",
+    tiananmen: "gugong",
     qiniandian: "tiantan",
     huangqiong: "tiantan",
     zhaohengmen: "tiantan",
