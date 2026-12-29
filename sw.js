@@ -4,7 +4,7 @@
  *  - 地圖底圖：快取優先（看過的地圖區塊離線也能顯示），上限 600 張
  * 改版時把 VERSION 改掉即可讓所有裝置更新。
  * ===================================================================== */
-const VERSION = '2026-12-29-v22';
+const VERSION = '2026-12-29-v23';
 const SHELL_CACHE = 'bjtrip-shell-' + VERSION;
 const TILE_CACHE = 'bjtrip-tiles-v1';
 const MAX_TILES = 1500;
@@ -21,6 +21,7 @@ const SHELL = [
   './js/data.js',
   './js/links.js',
   './js/nearby.js',
+  './js/flights.js',
   './js/opencc_t2cn.js',
   './js/app.js',
   './manifest.webmanifest',
