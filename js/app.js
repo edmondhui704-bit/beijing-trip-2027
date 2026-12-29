@@ -1,6 +1,6 @@
 /* =====================================================================
  * 北京行程 2027 — App 邏輯
- * 純靜態 PWA：無後端、可離線、資料在 js/data.js
+ * 純靜態 PWA：無後端、可離線、數據在 js/data.js
  * ===================================================================== */
 (function () {
   'use strict';
@@ -41,7 +41,7 @@
     var mp = qs.get('mockpos').split(',').map(Number);
     if (mp.length === 2 && !isNaN(mp[0]) && !isNaN(mp[1])) mockPos = mp;
   }
-  // 開發驗證用：模擬即時定位（不影響正常使用）
+  // 開發驗證用：模擬實時定位（不影響正常使用）
   if (mockPos && navigator.geolocation) {
     navigator.geolocation.watchPosition = function (ok) {
       var fire = function () {
@@ -117,7 +117,7 @@
     return ['北', '東北', '東', '東南', '南', '西南', '西', '西北'][Math.round(deg / 45) % 8];
   }
   function fmtDist(m) {
-    if (m < 1000) return Math.round(m) + ' 公尺';
+    if (m < 1000) return Math.round(m) + ' 米';
     if (m < 10000) return (m / 1000).toFixed(1) + ' 公里';
     return Math.round(m / 1000) + ' 公里';
   }
@@ -215,15 +215,15 @@
   }
 
   // ------------------------------------------------------------------
-  // 使費分攤方式（3 人：銘、琪、楹；錢全部由銘先付）
+  // 花費分攤方式（3 人：銘、琪、楹；錢全部由銘先付）
   // 「應還銘」= 琪／楹 最後要還給銘的金額
   // ------------------------------------------------------------------
   var SPLITS = {
     all3:      { label: '三人平分', hint: '3 人平分，琪、楹各還 1/3 給銘' },
     qi:        { label: '銘代琪付', hint: '銘先幫琪墊付，琪要還全額給銘' },
     ying:      { label: '銘代楹付', hint: '銘先幫楹墊付，楹要還全額給銘' },
-    qiying:    { label: '琪楹平分', hint: '琪、楹 2 人平分（銘唔使俾），各還一半給銘' },
-    // 以下係舊版選項，只為讀取／顯示舊紀錄保留，唔會再喺選單出現
+    qiying:    { label: '琪楹平分', hint: '琪、楹 2 人平分（銘不用付），各還一半給銘' },
+    // 以下係舊版選項，只為讀取／顯示舊紀錄保留，不會再在選單出現
     ming_qi:   { label: '銘＋琪', hint: '' },
     ming_ying: { label: '銘＋楹', hint: '' },
     ming:      { label: '銘自己', hint: '' }
@@ -255,7 +255,7 @@
     expenses: initExpensesState(),
     weather: initWeatherState(),
     cmawx: initCmaState(),
-    // 擁有者模式：可修改使費；檢閱模式（分享給別人）：只可查看
+    // 擁有者模式：可修改花費；只讀模式（分享給別人）：只可查看
     viewMode: hasOwnerFlag() ? 'owner' : 'viewer',
     viewSnapshot: null,
     offline: { loading: false },
@@ -360,7 +360,7 @@
   function installHintHtml() {
     if (installHintDismissed || isStandalone() || !isIOS()) return '';
     return '<div class="install-hint" id="install-hint">' +
-      '<span><b>加到主畫面：</b>按 Safari 的「分享」按鈕 → 「加入主畫面」，就能像 App 一樣全螢幕開啟、離線使用。</span>' +
+      '<span><b>添加到主屏幕：</b>點 Safari 的「分享」按鈕 →「添加到主屏幕」，就能像 App 一樣全屏打開、離線使用。</span>' +
       '<button type="button" data-act="dismiss-install" aria-label="關閉提示">✕</button></div>';
   }
 
@@ -398,7 +398,7 @@
       html += renderWeatherCard();
       html += '<div class="card geo-card" id="geo-card">' + geoCardHtml() + '</div>';
       html += renderExpenseCard(tp);
-      html += '<div class="section-title">今日時間表</div>' + renderTodayList(tp.day, now, false);
+      html += '<div class="section-title">今天時間表</div>' + renderTodayList(tp.day, now, false);
     } else {
       html += '<div class="card hero hero-after">' +
         '<div class="hero-kicker">2027.1.4 – 1.11</div>' +
@@ -416,22 +416,22 @@
   }
 
   /* ------------------------------------------------------------------
-   * 離線・內地使用：快取狀態 ＋ 預載高德離線圖磚
+   * 離線・內地使用：緩存狀態 ＋ 預載高德離線圖磚
    * ------------------------------------------------------------------ */
   function renderOfflineCard() {
     return '<div class="card off-card" id="off-card">' +
       '<div class="off-head"><span class="off-title">使用狀態</span><span class="off-state" id="off-state">檢查中…</span></div>' +
       '<div class="off-rows">' +
-        '<div class="off-row"><span>App 離線快取</span><b id="off-shell">—</b></div>' +
+        '<div class="off-row"><span>App 離線緩存</span><b id="off-shell">—</b></div>' +
         '<div class="off-row"><span>離線地圖（可選備用）</span><b id="off-tiles">—</b></div>' +
-        '<div class="off-row"><span>主畫面安裝</span><b id="off-standalone">—</b></div>' +
+        '<div class="off-row"><span>主屏幕安裝</span><b id="off-standalone">—</b></div>' +
       '</div>' +
       '<div class="off-progress" id="off-progress" hidden><div class="off-bar"><i id="off-bar-fill"></i></div><span id="off-progress-text"></span></div>' +
       '<div class="off-actions">' +
         '<button type="button" class="btn btn-small btn-ghost" data-act="offline-map">下載離線地圖（可選備用）</button>' +
         '<button type="button" class="btn btn-small btn-ghost" data-act="offline-check">重新檢查</button>' +
       '</div>' +
-      '<div class="off-note"><b>正常使用唔使做任何設定</b>：喺北京有網絡時，開 App 就即時睇到官方天氣（中國氣象局，每分鐘更新）、高德地圖、高德導航、附近餐廳同使費，全部係內地服務。呢度只係<b>可選備用</b>：想喺地鐵／冇訊號時都睇到地圖，先至需要下載離線地圖；唔下載都唔影響正常使用。</div>' +
+      '<div class="off-note"><b>正常使用不需要做任何設置</b>：在北京有網絡時，打開 App 就能立即看到官方天氣（中國氣象局，每分鐘更新）、高德地圖、高德導航、附近餐廳和花費，全部是內地服務。這裡只是<b>可選備用</b>：想在地鐵／沒信號時也能看地圖，才需要下載離線地圖；不下載也不影響正常使用。</div>' +
       '</div>';
   }
 
@@ -443,7 +443,7 @@
     var y = Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n);
     return [x, y];
   }
-  /* 同 Leaflet 預設 subdomain 揀法一致：(x + y) % 4 → 1..4 */
+  /* 同 Leaflet 默認 subdomain 選法一致：(x + y) % 4 → 1..4 */
   function amapTileUrl(x, y, z) {
     var s = 1 + ((x + y) % 4);
     return 'https://webrd0' + s + '.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x=' + x + '&y=' + y + '&z=' + z;
@@ -481,9 +481,9 @@
     var stateEl = $('#off-state');
     if (!stateEl) return;
     var shellEl = $('#off-shell'), tileEl = $('#off-tiles'), saEl = $('#off-standalone');
-    if (saEl) saEl.textContent = isStandalone() ? '✓ 已由主畫面開啟' : (isIOS() ? '未安裝：Safari 分享 → 加入主畫面' : '未安裝（電腦瀏覽器）');
+    if (saEl) saEl.textContent = isStandalone() ? '✓ 已從主屏幕打開' : (isIOS() ? '未安裝：Safari 分享 → 添加到主屏幕' : '未安裝（電腦瀏覽器）');
     var cs = offlineStore();
-    if (!cs) { stateEl.textContent = '此瀏覽器不支援離線快取'; return; }
+    if (!cs) { stateEl.textContent = '此瀏覽器不支持離線緩存'; return; }
     cs.keys().then(function (keys) {
       var shellKey = null, tileKey = null;
       keys.forEach(function (k) { if (k.indexOf('bjtrip-shell-') === 0) shellKey = k; if (k === 'bjtrip-tiles-v1') tileKey = k; });
@@ -494,9 +494,9 @@
       var shell = arr[0], tiles = arr[1], shellKey = arr[2];
       var sEl = $('#off-shell'), tEl = $('#off-tiles'), st = $('#off-state');
       if (!sEl || !tEl || !st) return; // 卡片可能已重新渲染
-      if (shell.length >= 16) { sEl.textContent = '✓ 已快取（' + (shellKey || '').replace('bjtrip-shell-', '') + '）'; sEl.className = 'ok'; }
+      if (shell.length >= 16) { sEl.textContent = '✓ 已緩存（' + (shellKey || '').replace('bjtrip-shell-', '') + '）'; sEl.className = 'ok'; }
       else { sEl.textContent = '未完成（' + shell.length + ' 個）'; sEl.className = 'warn'; }
-      tEl.textContent = tiles.length ? (tiles.length + ' 張（備用已預載）') : '未預載（可選・唔影響使用）';
+      tEl.textContent = tiles.length ? (tiles.length + ' 張（備用已預載）') : '未預載（可選・不影響使用）';
       tEl.className = tiles.length >= 200 ? 'ok' : '';
       var ready = shell.length >= 16 && tiles.length >= 200;
       st.textContent = ready ? '✓ 有網即用・離線備用已就緒' : '✓ 有網即用';
@@ -519,9 +519,9 @@
     var st = state.offline;
     if (st.loading) { showToast('正在下載離線地圖…', 1500); return; }
     var cs = offlineStore();
-    if (!cs) { showToast('此瀏覽器唔支援離線快取', 2000); return; }
+    if (!cs) { showToast('此瀏覽器不支持離線緩存', 2000); return; }
     if (!navigator.serviceWorker || !navigator.serviceWorker.controller) {
-      showToast('離線快取仲未啟用，請關掉 App 再開一次（或重新整理）再試', 3200);
+      showToast('離線緩存尚未啟用，請關閉 App 再打開一次（或刷新頁面）後重試', 3200);
       return;
     }
     var all = buildOfflineTileList();
@@ -535,13 +535,13 @@
       var done = 0, ok = 0, fail = 0, idx = 0;
       var total = todo.length;
       var already = all.length - total;
-      if (ptext) ptext.textContent = total ? ('準備下載 ' + total + ' 張（已快取 ' + already + ' 張）') : '所有圖磚已快取';
+      if (ptext) ptext.textContent = total ? ('準備下載 ' + total + ' 張（已緩存 ' + already + ' 張）') : '所有離線地圖已緩存';
       function step() {
         if (idx >= total) {
           st.loading = false;
           if (bar) bar.style.width = '100%';
           if (ptext) ptext.textContent = '完成：新下載 ' + ok + ' 張，失敗 ' + fail + ' 張（共 ' + (already + ok) + ' 張）';
-          showToast('離線備用已完成：新增 ' + ok + ' 張' + (fail ? '（' + fail + ' 張失敗，可再按一次補齊）' : ''), 3200);
+          showToast('離線備用已完成：新增 ' + ok + ' 張' + (fail ? '（' + fail + ' 張失敗，可再點一次補齊）' : ''), 3200);
           updateOfflineCard();
           return;
         }
@@ -558,7 +558,7 @@
       // 4 路並行
       var lanes = Math.min(4, total);
       for (var i = 0; i < lanes; i++) step();
-      if (!total) { st.loading = false; if (ptext) ptext.textContent = '所有圖磚已快取（' + already + ' 張）'; updateOfflineCard(); }
+      if (!total) { st.loading = false; if (ptext) ptext.textContent = '所有離線地圖已緩存（' + already + ' 張）'; updateOfflineCard(); }
     }).catch(function () { st.loading = false; });
   }
 
@@ -568,7 +568,7 @@
     var label = '', cls = '';
     if (f.kind === 'current') label = '<span class="live-dot"></span>進行中 <span class="cd" id="cd-next"></span>';
     else if (f.kind === 'next') label = '<span class="live-dot"></span>下一站 <span class="cd" id="cd-next"></span>';
-    else if (f.kind === 'tomorrow') { label = '今日行程已完成<span class="sep">·</span>明日第一站 <span class="cd" id="cd-next"></span>'; cls = ' next-tomorrow'; }
+    else if (f.kind === 'tomorrow') { label = '今天行程已完成<span class="sep">·</span>明天第一站 <span class="cd" id="cd-next"></span>'; cls = ' next-tomorrow'; }
     else if (f.kind === 'before') label = '第一站<span class="sep">·</span>' + fmtDate(f.day.date);
     var dayStr = (f.kind === 'tomorrow' || f.kind === 'before') ? shortDate(f.day.date) + ' 週' + f.day.weekday + ' · ' : '';
     return '<div class="card next-card' + cls + '">' +
@@ -589,33 +589,33 @@
     var dot = 'off', main = '', sub = '', btn = '';
     if (g.status === 'ok') {
       dot = 'ok';
-      main = '<b>實時定位已開啟</b><span>誤差 ±' + Math.round(g.acc || 0) + ' 公尺 · 更新於 ' + fmtClock(g.ts) + '</span>';
+      main = '<b>實時定位已開啟</b><span>誤差 ±' + Math.round(g.acc || 0) + ' 米 · 更新於 ' + fmtClock(g.ts) + '</span>';
       var target = (f.kind === 'current' || f.kind === 'next' || f.kind === 'tomorrow') ? f.item : null;
       var poiId = target && target.poi;
       if (poiId && POIS[poiId]) {
         var p = poiPos(poiId);
         var d = hav(g.lat, g.lng, p.lat, p.lng);
-        var lab = f.kind === 'current' ? '現在的地點' : f.kind === 'next' ? '下一站' : '明日第一站';
+        var lab = f.kind === 'current' ? '現在的地點' : f.kind === 'next' ? '下一站' : '明天第一站';
         sub = '<div class="geo-sub">距' + lab + '「' + esc(POIS[poiId].short || POIS[poiId].name) + '」直線 <b>' + fmtDist(d) + '</b>（在' + bearingText(g.lat, g.lng, p.lat, p.lng) + '方）</div>';
       }
     } else if (g.status === 'locating') {
       dot = 'wait';
-      main = '<b>正在取得定位…</b><span>請在跳出的提示按「允許」</span>';
+      main = '<b>正在獲取定位…</b><span>請在彈出的提示中點「允許」</span>';
     } else if (g.status === 'denied') {
       dot = 'err';
       main = '<b>定位權限未開啟</b><span>' + (isStandalone()
-        ? '請到「設定 → 隱私權與安全性 → 定位服務」開啟「北京行程」的位置權限，再回來按重試'
-        : '請在 Safari 的網站設定允許位置，或到「設定 → 隱私權與安全性 → 定位服務」開啟') + '</span>';
+        ? '請到「設置 → 隱私與安全性 → 定位服務」開啟「北京行程」的位置權限，再回來點重試'
+        : '請在 Safari 的網站設置中允許位置，或到「設置 → 隱私與安全性 → 定位服務」開啟') + '</span>';
       btn = '<button type="button" class="btn btn-small btn-ghost" data-act="geo">重試</button>';
     } else if (g.status === 'insecure') {
       dot = 'err';
       main = '<b>需要 HTTPS 網址</b><span>這個頁面不是用 HTTPS 開啟，瀏覽器不允許定位</span>';
     } else if (g.status === 'unsupported') {
       dot = 'err';
-      main = '<b>此瀏覽器不支援定位</b>';
+      main = '<b>此瀏覽器不支持定位</b>';
     } else if (g.status === 'error') {
       dot = 'err';
-      main = '<b>定位失敗</b><span>' + esc(g.err || '請檢查網路或 GPS 後重試') + '</span>';
+      main = '<b>定位失敗</b><span>' + esc(g.err || '請檢查網絡或 GPS 後重試') + '</span>';
       btn = '<button type="button" class="btn btn-small btn-ghost" data-act="geo">重試</button>';
     } else {
       dot = 'off';
@@ -652,7 +652,7 @@
         ? '<button type="button" class="tl-row-btn" data-act="open-poi" data-poi="' + it.poi + '" data-day="' + day.date + '">' + inner + '</button>'
         : '<div class="tl-row-btn">' + inner + '</div>';
       var expBtn = isOwner()
-        ? '<button type="button" class="exp-mini' + (amt > 0 ? ' has' : '') + '" data-act="edit-exp" data-item="' + it.id + '" aria-label="記錄使費：' + esc(it.title) + '" title="' + esc(it.title + (recNote && recNote.note ? '｜' + recNote.note : '')) + '">' + (amt > 0 ? '¥' + moneyShort(amt) : '＋¥') + '</button>'
+        ? '<button type="button" class="exp-mini' + (amt > 0 ? ' has' : '') + '" data-act="edit-exp" data-item="' + it.id + '" aria-label="記錄花費：' + esc(it.title) + '" title="' + esc(it.title + (recNote && recNote.note ? '｜' + recNote.note : '')) + '">' + (amt > 0 ? '¥' + moneyShort(amt) : '＋¥') + '</button>'
         : '';
       rows += '<div class="tl-row ' + stCls + '">' + hit +
         (st ? '<span class="tl-row-st ' + stCls + '">' + st + '</span>' : '') + expBtn +
@@ -667,25 +667,25 @@
     var stats = '';
     if (tp.phase === 'during') {
       var day = tp.day;
-      stats += '<div class="exp-stat"><span>今日使費</span><b>¥' + money(dayExpense(day)) + '</b><i>已記 ' + dayExpenseCount(day) + ' 筆</i></div>';
-      stats += '<div class="exp-stat"><span>全行程合計</span><b>¥' + money(total) + '</b><i>共 ' + tripExpenseCount() + ' 筆</i></div>';
+      stats += '<div class="exp-stat"><span>今天花費</span><b>¥' + money(dayExpense(day)) + '</b><i>已記 ' + dayExpenseCount(day) + ' 筆</i></div>';
+      stats += '<div class="exp-stat"><span>全程合計</span><b>¥' + money(total) + '</b><i>共 ' + tripExpenseCount() + ' 筆</i></div>';
     } else {
-      stats += '<div class="exp-stat"><span>全行程使費合計</span><b>¥' + money(total) + '</b><i>共 ' + tripExpenseCount() + ' 筆</i></div>';
+      stats += '<div class="exp-stat"><span>全程花費合計</span><b>¥' + money(total) + '</b><i>共 ' + tripExpenseCount() + ' 筆</i></div>';
     }
-    var hint = !isOwner() ? '檢閱模式・只可查看'
-      : tp.phase === 'during' ? '點下方時間表右邊的 ＋¥ 記使費'
-      : tp.phase === 'after' ? '旅程的使費紀錄'
-      : '在「行程」分頁點「＋ 記錄使費」';
+    var hint = !isOwner() ? '只讀模式・只能查看'
+      : tp.phase === 'during' ? '點下方時間表右邊的 ＋¥ 記花費'
+      : tp.phase === 'after' ? '旅程的花費記錄'
+      : '在「行程」頁面點「＋ 記錄花費」';
     var st = settlement();
     var settle = '<div class="settle-strip">' +
-      '<div class="settle-strip-title">結算（全部由銘先付）</div>' +
+      '<div class="settle-strip-title">結算（全部由銘墊付）</div>' +
       settleCellsHtml(st) +
       '</div>';
     var shareRow = isOwner()
-      ? '<div class="share-row"><button type="button" class="share-btn" data-act="share-view">分享檢閱連結（對方只可查看）</button></div>'
+      ? '<div class="share-row"><button type="button" class="share-btn" data-act="share-view">分享只讀鏈接（對方只能查看）</button></div>'
       : '';
     return '<div class="card exp-card">' +
-      '<div class="exp-card-head"><span class="exp-card-title">使費</span><span class="exp-card-hint">' + hint + '</span></div>' +
+      '<div class="exp-card-head"><span class="exp-card-title">花費</span><span class="exp-card-hint">' + hint + '</span></div>' +
       '<div class="exp-stats">' + stats + '</div>' + settle + shareRow + '</div>';
   }
 
@@ -697,7 +697,7 @@
       return '<button type="button" class="ov-row' + (isToday ? ' is-today' : '') + '" data-act="go-day" data-day="' + d.date + '">' +
         '<span class="ov-date"><b>' + shortDate(d.date) + '</b><i>週' + d.weekday + '</i></span>' +
         '<span class="ov-main"><span class="ov-title">' + esc(d.title) + '</span><span class="ov-sub">' + d.items.length + ' 個行程' + (isToday ? ' · 今天' : '') +
-        (de > 0 ? ' · 使費 ¥' + money(de) : '') + '</span></span>' +
+        (de > 0 ? ' · 花費 ¥' + money(de) : '') + '</span></span>' +
         '<span class="ov-arrow">›</span></button>';
     }).join('');
     return '<div class="card overview">' + rows + '</div>';
@@ -735,7 +735,7 @@
     var html = viewBannerHtml() + '<div class="plan-head">' +
       '<div class="plan-date">' + fmtDate(day.date) + (isToday ? '<span class="today-badge">今天</span>' : '') + '</div>' +
       '<div class="plan-title">' + esc(day.title) + '</div>' +
-      '<div class="plan-meta"><span>' + day.items.length + ' 個行程</span><span class="plan-exp">使費合計 ¥' + money(dayExpense(day)) + '</span></div>' +
+      '<div class="plan-meta"><span>' + day.items.length + ' 個行程</span><span class="plan-exp">花費合計 ¥' + money(dayExpense(day)) + '</span></div>' +
       '</div><div class="timeline">';
 
     var nowLineDone = false;
@@ -764,16 +764,16 @@
           '<div class="tl-title">' + esc(it.title) + '</div>' +
           (it.desc ? '<div class="tl-desc">' + esc(it.desc) + '</div>' : '') +
           (poi ?
-            '<div class="tl-place">' + IC.pin + '<span>' + esc(poi.name) + (pp.approx ? '<em class="approx">約略位置</em>' : '') + '</span></div>' +
+            '<div class="tl-place">' + IC.pin + '<span>' + esc(poi.name) + (pp.approx ? '<em class="approx">大致位置</em>' : '') + '</span></div>' +
             '<div class="tl-actions">' +
               '<button type="button" class="btn btn-small btn-ghost" data-act="map" data-poi="' + it.poi + '" data-day="' + day.date + '">' + IC.map + '地圖</button>' +
               '<button type="button" class="btn btn-small btn-primary" data-act="nav" data-poi="' + it.poi + '" data-day="' + day.date + '">' + IC.nav + '導航</button>' +
             '</div>' : '') +
           '<div class="tl-exp">' +
-            '<span class="tl-exp-title">使費（人民幣 ¥）' + ((rec && rec.note) ? '<em class="tl-exp-note">' + esc(rec.note) + '</em>' : '') + '</span>' +
+            '<span class="tl-exp-title">花費（人民幣 ¥）' + ((rec && rec.note) ? '<em class="tl-exp-note">' + esc(rec.note) + '</em>' : '') + '</span>' +
             (isOwner()
-              ? '<button type="button" class="exp-btn' + (rec ? ' has' : '') + '" data-act="edit-exp" data-item="' + it.id + '" title="點擊修改使費">' +
-                (rec ? '¥' + money(amt) + ' · ' + SPLITS[rec.split].label : '＋ 記錄使費') + '</button>'
+              ? '<button type="button" class="exp-btn' + (rec ? ' has' : '') + '" data-act="edit-exp" data-item="' + it.id + '" title="點擊修改花費">' +
+                (rec ? '¥' + money(amt) + ' · ' + SPLITS[rec.split].label : '＋ 記錄花費') + '</button>'
               : (rec ? '<span class="exp-static has">¥' + money(amt) + ' · ' + SPLITS[rec.split].label + '</span>' : '<span class="exp-static">未記錄</span>')) +
           '</div>' +
         '</div>' +
@@ -826,7 +826,7 @@
       state.tileStats.errors++;
       if (state.coordMode === 'amap' && !state.fallbackTried && state.tileStats.loaded === 0 && state.tileStats.errors >= 4) {
         state.fallbackTried = true;
-        showToast('高德底圖載入失敗，已改用 OpenStreetMap 底圖', 3200);
+        showToast('高德底圖加載失敗，已改用 OpenStreetMap 底圖', 3200);
         setCoordMode('osm');
       }
     });
@@ -1076,7 +1076,7 @@
     next();
   }
 
-  /* 各景點／餐廳的相關連結（大眾點評、美團、官網、微信小程式／公眾號） */
+  /* 各景點／餐廳的相關鏈接（大眾點評、美團、官網、微信小程序／公眾號） */
   function poiLinks(poiId) {
     var db = window.TRIP_LINKS || {};
     var info = db[poiId];
@@ -1091,7 +1091,7 @@
     (info.wechat || []).forEach(function (w) {
       out.push({
         type: 'wechat', kind: w.kind || 'miniapp', kw: w.name, note: w.note || '',
-        label: (w.kind === 'account' ? '微信公眾號・' : '微信小程式・') + w.name
+        label: (w.kind === 'account' ? '微信公眾號・' : '微信小程序・') + w.name
       });
     });
     var kw = info.kw || '';
@@ -1118,19 +1118,19 @@
       var isMP = d.kind !== 'account';
       copyText(kw, '已複製「' + kw + '」，正在打開微信…');
       setTimeout(function () {
-        showToast('喺微信「搜一搜」貼上「' + kw + '」，揀' + (isMP ? '小程式' : '公眾號') + (d.note ? '（' + d.note + '）' : ''), 4800);
+        showToast('在微信「搜一搜」貼上「' + kw + '」，選擇' + (isMP ? '小程序' : '公眾號') + (d.note ? '（' + d.note + '）' : ''), 4800);
       }, 400);
       setTimeout(function () { try { window.location.href = 'weixin://'; } catch (e) { /* ignore */ } }, 1200);
       return;
     }
     var url = d.url || '';
     if (!url) return;
-    // 外部連結：用新視窗／Safari 檢視開啟；大眾點評／美團 App 已安裝時，手機版網頁會引導打開 App
+    // 外部鏈接：用新視窗／Safari 檢視開啟；大眾點評／美團 App 已安裝時，手機版網頁會引導打開 App
     var w = window.open(url, '_blank', 'noopener');
     if (!w) window.location.href = url;
   }
 
-  /* ---- 附近餐廳推薦（朋友臨時唔想食原本安排） ---- */
+  /* ---- 附近餐廳推薦（朋友臨時不想吃原來的安排） ---- */
   function amapNearUrl(lat, lng, kw) {
     var g = wgs2gcj(lat, lng);
     return 'https://uri.amap.com/search?keyword=' + encodeURIComponent(kw || '餐厅') +
@@ -1151,7 +1151,7 @@
   }
   function openNearSheet(poiId) {
     var area = nearInfoFor(poiId);
-    if (!area) { showToast('呢個位置暫時未有附近餐廳推薦', 1800); return; }
+    if (!area) { showToast('這個位置暫時沒有附近餐廳推薦', 1800); return; }
     var poi = POIS[poiId];
     var pos = poiPos(poiId);
     var picks = area.picks || [];
@@ -1176,16 +1176,16 @@
     var html = '<div class="near-head"><span class="cat-pill" style="color:#8A4B12;background:#FBEEDA">附近餐廳</span>' +
       '<button type="button" class="sheet-x" data-near-close="1" aria-label="關閉">✕</button></div>' +
       '<h2 class="sheet-title">' + esc(area.label || (poi ? poi.short || poi.name : '')) + '<small class="near-sub">　以「' + esc(poi ? (poi.short || poi.name) : '') + '」為中心</small></h2>' +
-      '<div class="near-note">朋友唔想食原本安排？以下係呢區網上人氣高／評分好嘅熱門餐廳（老字號、必吃榜、熱門榜常客）。想睇<b>即時評分、人均、排隊同營業時間</b>：按下面「高德・…」快速搜尋，或每間餐廳嘅「大眾點評」。最後更新：2026-12-29（離線整理，商戶可能變）。</div>' +
-      '<div class="near-live"><div class="near-live-title">即時評分／附近更多選擇</div>' +
+      '<div class="near-note">朋友不想吃原來的安排？以下是這附近網上人氣高／評分好的熱門餐廳（老字號、必吃榜、熱門榜常客）。想看<b>實時評分、人均、排隊和營業時間</b>：點下面的「高德・…」快速搜索，或每家餐廳的「大眾點評」。最後更新：2026-12-29（離線整理，商家可能變動）。</div>' +
+      '<div class="near-live"><div class="near-live-title">實時評分／附近更多選擇</div>' +
       '<div class="near-chips">' + chips + '</div>' +
       '<div class="link-pills">' +
         '<button type="button" class="link-pill" data-near-dp="' + esc(dpKw) + '"><i class="link-badge dp">評</i><span class="link-text">大眾點評・' + esc(dpKw) + '</span></button>' +
         '<button type="button" class="link-pill" data-near-mt="' + esc(dpKw) + '"><i class="link-badge mt">團</i><span class="link-text">美團・' + esc(dpKw) + '</span></button>' +
       '</div></div>' +
-      '<div class="sheet-sec-title">精選推薦（' + picks.length + ' 間）</div>' +
+      '<div class="sheet-sec-title">精選推薦（' + picks.length + ' 家）</div>' +
       '<div class="near-list">' + cards + '</div>' +
-      '<div class="near-foot">「高德・…」會用高德地圖搜尋呢個位置 1 公里內嘅餐廳（高德 App 內有評分／人均／排隊）；大眾點評／美團會開手機版搜尋（裝咗 App 通常會自動跳入 App）。</div>';
+      '<div class="near-foot">「高德・…」會用高德地圖搜索這個位置 1 公里內的餐廳（高德 App 內有評分／人均／排隊）；大眾點評／美團會打開手機版搜索（安裝了 App 通常會自動跳轉到 App）。</div>';
     $('#near-body').innerHTML = html;
     state.nearPoi = poiId;
     var wrap = $('#near-wrap');
@@ -1213,7 +1213,7 @@
     var cat = CATS[poi.cat] || CATS.attraction;
     var g = state.geo;
     var dist = (g.status === 'ok' && g.lat != null) ? hav(g.lat, g.lng, pos.lat, pos.lng) : null;
-    var mode = 'taxi'; // 全程打車：預設「打車」，可改步行／公交
+    var mode = 'taxi'; // 全程打車：默認「打車」，可改步行／公交
 
     var rel = [];
     DAYS.forEach(function (d) {
@@ -1235,7 +1235,7 @@
     var links = poiLinks(poiId);
     var linksHtml = '';
     if (links.length) {
-      linksHtml = '<div class="sheet-sec-title">相關連結</div><div class="link-pills">' + links.map(function (l) {
+      linksHtml = '<div class="sheet-sec-title">相關鏈接</div><div class="link-pills">' + links.map(function (l) {
         if (l.type === 'wechat') {
           return '<button type="button" class="link-pill" data-link="wechat" data-kw="' + esc(l.kw) + '" data-kind="' + esc(l.kind || 'miniapp') + '" data-note="' + esc(l.note || '') + '">' +
             '<i class="link-badge wx">微</i><span class="link-text">' + esc(l.label) + '</span></button>';
@@ -1252,7 +1252,7 @@
 
     var html = '<div class="sheet-head">' +
       '<span class="cat-pill" style="color:' + cat.color + ';background:' + cat.bg + '">' + cat.glyph + ' ' + cat.label + '</span>' +
-      (pos.overridden ? '<span class="chip-ok">已用定位校正</span>' : (pos.approx ? '<span class="chip-warn">約略位置</span>' : '')) +
+      (pos.overridden ? '<span class="chip-ok">已用定位校準</span>' : (pos.approx ? '<span class="chip-warn">大致位置</span>' : '')) +
       '</div>' +
       '<h2 class="sheet-title">' + esc(poi.name) + '</h2>' +
       '<div class="sheet-addr">' + esc(poi.address || '') + '</div>' +
@@ -1261,7 +1261,7 @@
       linksHtml +
       (nearInfoFor(poiId)
         ? '<button type="button" class="near-open-btn" data-act="near-open" data-poi="' + poiId + '">🍜 ' +
-          (poi.cat === 'food' ? '不想吃這間？睇附近餐廳推薦' : '睇附近餐廳推薦') + '<i>›</i></button>'
+          (poi.cat === 'food' ? '不想吃這家？看附近餐廳推薦' : '看附近餐廳推薦') + '<i>›</i></button>'
         : '') +
       (rel.length ? '<div class="sheet-sec-title">行程中的安排</div><div class="sheet-rel">' +
         rel.map(function (r) {
@@ -1279,10 +1279,10 @@
       '<div class="nav-btns">' +
         '<button type="button" class="btn btn-amap" data-nav="amap">' + IC.amap + '<span id="nav-go-label">用高德地圖導航・打車</span></button>' +
       '</div>' +
-      '<div class="nav-hint">按一下會直接跳到 iPhone 上的高德 App 開始導航（所選交通方式會一起帶入；「打車」會開高德的路線規劃，可在 App 內選打車）；未安裝高德時才開高德網頁版。</div>' +
+      '<div class="nav-hint">點一下會直接跳轉到 iPhone 上的高德 App 開始導航（會同時帶入所選交通方式；「打車」會打開高德的路線規劃，可在 App 內選打車）；未安裝高德時才會打開高德網頁版。</div>' +
       '<div class="sheet-fix">' +
-        '<button type="button" class="link-btn" data-act="fix-here">📍 ' + (poiId === TRIP.hotelPoi ? '用目前位置設為住宿點' : '用目前位置校正此地點') + '</button>' +
-        (pos.overridden ? '<button type="button" class="link-btn muted" data-act="reset-pos">還原預設位置</button>' : '') +
+        '<button type="button" class="link-btn" data-act="fix-here">📍 ' + (poiId === TRIP.hotelPoi ? '用當前位置設為住宿點' : '用當前位置校準此地點') + '</button>' +
+        (pos.overridden ? '<button type="button" class="link-btn muted" data-act="reset-pos">恢復默認位置</button>' : '') +
       '</div>';
 
     $('#sheet-body').innerHTML = html;
@@ -1379,13 +1379,13 @@
     var poiId = state.sheetPoi;
     if (!poiId) return;
     var g = state.geo;
-    if (g.status === 'idle' || g.status === 'error' || g.status === 'denied') { startGeo(); showToast('正在取得定位，請稍候再按一次', 2600); return; }
-    if (g.status !== 'ok' || g.lat == null) { showToast('尚未取得定位，請稍候', 2000); return; }
+    if (g.status === 'idle' || g.status === 'error' || g.status === 'denied') { startGeo(); showToast('正在獲取定位，請稍候再點一次', 2600); return; }
+    if (g.status !== 'ok' || g.lat == null) { showToast('尚未獲取定位，請稍候', 2000); return; }
     var name = POIS[poiId].short || POIS[poiId].name;
     var d = hav(g.lat, g.lng, poiPos(poiId).lat, poiPos(poiId).lng);
     var msg = poiId === TRIP.hotelPoi
-      ? '要把「' + name + '」的位置設為你目前的位置嗎？\n（目前標記距你直線約 ' + fmtDist(d) + '）'
-      : '要把「' + name + '」的位置改成你目前的位置嗎？\n（目前標記距你直線約 ' + fmtDist(d) + '，誤差 ±' + Math.round(g.acc || 0) + ' 公尺）';
+      ? '要把「' + name + '」的位置設為你當前的位置嗎？\n（目前標記距你直線約 ' + fmtDist(d) + '）'
+      : '要把「' + name + '」的位置改成你當前的位置嗎？\n（目前標記距你直線約 ' + fmtDist(d) + '，誤差 ±' + Math.round(g.acc || 0) + ' 米）';
     if (!window.confirm(msg)) return;
     state.overrides[poiId] = { lat: g.lat, lng: g.lng, acc: g.acc, ts: Date.now() };
     saveJSON('bjtrip.overrides.v1', state.overrides);
@@ -1397,10 +1397,10 @@
   }
   function resetPos(poiId) {
     if (!state.overrides[poiId]) return;
-    if (!window.confirm('要還原「' + (POIS[poiId].short || POIS[poiId].name) + '」的預設位置嗎？')) return;
+    if (!window.confirm('要恢復「' + (POIS[poiId].short || POIS[poiId].name) + '」的默認位置嗎？')) return;
     delete state.overrides[poiId];
     saveJSON('bjtrip.overrides.v1', state.overrides);
-    showToast('已還原預設位置', 1800);
+    showToast('已恢復默認位置', 1800);
     renderMarkers();
     renderToday();
     renderPlan();
@@ -1408,14 +1408,14 @@
   }
 
   // ------------------------------------------------------------------
-  // 使費記帳（存在這支手機的 localStorage，不會上傳）
+  // 花費記賬（存在這支手機的 localStorage，不會上傳）
   // 錢都是銘先付；每筆可選分攤方式：三人平分／銘＋琪／銘＋楹／只幫琪付／只幫楹付／銘自己
   // ------------------------------------------------------------------
   var EXP_KEY = 'bjtrip.expenses.v1';
   var OWNER_FLAG_KEY = 'bjtrip.owner.v1';
   var VIEWSNAP_KEY = 'bjtrip.viewsnap.v1';
 
-  /* 把任何格式的使費資料整理成 { itemId: { amount, split } }（舊版只存數字 → 當作三人平分） */
+  /* 把任何格式的花費數據整理成 { itemId: { amount, split } }（舊版只存數字 → 當作三人平分） */
   function normalizeExpenses(raw) {
     var out = {};
     if (raw && typeof raw === 'object') {
@@ -1436,18 +1436,19 @@
 
   function initExpensesState() {
     // 注意：這裡在 state 建立時就被呼叫，EXP_KEY 還沒賦值，所以直接用字串 key
-    // 只有擁有者模式才讀這部手機自己的記帳；檢閱模式會用分享連結帶入的資料
+    // 只有擁有者模式才讀這部手機自己的記賬；只讀模式會用分享鏈接帶入的數據
     if (!hasOwnerFlag()) return {};
     return normalizeExpenses(loadJSON('bjtrip.expenses.v1', {}));
   }
 
-  /* ---- 擁有者／檢閱模式 ---- */
+  /* ---- 擁有者／只讀模式 ---- */
   function ownerConfig() { return window.TRIP_CONFIG || {}; }
   function ownerConfigured() { return !!(ownerConfig().ownerHash); }
   function hasOwnerFlag() {
     // 未設定擁有者密碼（本機測試）→ 當作擁有者
     if (!ownerConfigured()) return true;
-    try { return localStorage.getItem(OWNER_FLAG_KEY) === String(ownerConfig().ownerHash); } catch (e) { return false; }
+    // 注意：state 建立時 OWNER_FLAG_KEY 還未賦值（var 提升），所以直接用字串 key
+    try { return localStorage.getItem('bjtrip.owner.v1') === String(ownerConfig().ownerHash); } catch (e) { return false; }
   }
   function isOwner() { return state.viewMode === 'owner'; }
 
@@ -1468,7 +1469,7 @@
     });
   }
 
-  /* ---- 分享檢閱連結：把使費壓成很短的字串放在網址 #view= 裡（唔使後端，對方一定睇到同一份） ---- */
+  /* ---- 分享只讀鏈接：把花費壓成很短的字串放在網址 #view= 裡（不用後端，對方一定看到同一份） ---- */
   var SPLIT_CODES = ['all3', 'ming_qi', 'ming_ying', 'qi', 'ying', 'ming', 'qiying'];
   function encodeExpensesPayload() {
     var parts = [];
@@ -1533,22 +1534,22 @@
     if (!isOwner()) return;
     var url = buildViewLink();
     if (navigator.share) {
-      navigator.share({ title: '北京行程 2027・使費檢閱版（只可查看）', text: '北京行程使費（檢閱模式，只可查看，不能修改）', url: url }).catch(function (e) {
+      navigator.share({ title: '北京行程 2027・花費只讀版（只能查看）', text: '北京行程花費（只讀模式，只能查看，不能修改）', url: url }).catch(function (e) {
         if (e && e.name === 'AbortError') return;
-        copyText(url, '已複製檢閱連結，貼給朋友即可（對方只可查看）');
+        copyText(url, '已複製只讀鏈接，發給朋友即可（對方只能查看）');
       });
     } else {
-      copyText(url, '已複製檢閱連結，貼給朋友即可（對方只可查看）');
+      copyText(url, '已複製只讀鏈接，發給朋友即可（對方只能查看）');
     }
   }
 
   function viewBannerHtml() {
     if (isOwner()) return '';
     var snap = state.viewSnapshot;
-    return '<div class="viewer-banner"><b>檢閱模式</b><span>只有 銘 可以修改記帳內容；你現在看到的是唯讀版本' +
+    return '<div class="viewer-banner"><b>只讀模式</b><span>只有 銘 可以修改記賬內容；你現在看到的是只讀版本' +
       (snap && snap.ts ? '（分享於 ' + fmtClock(snap.ts).slice(0, 5) + '）' : '') + '。' +
-      (snap ? '要看最新使費，請向 銘 索取最新的分享連結。' : '請向 銘 索取最新的分享連結。') + '</span>' +
-      '<button type="button" class="vb-owner" data-act="owner-open">我是擁有者</button></div>';
+      (snap ? '要看最新花費，請向 銘 索取最新的分享鏈接。' : '請向 銘 索取最新的分享鏈接。') + '</span>' +
+      '<button type="button" class="vb-owner" data-act="owner-open">我是管理員</button></div>';
   }
   function expRecord(itemId) {
     var v = state.expenses[itemId];
@@ -1574,7 +1575,7 @@
     if (split === 'ming_ying') return { qi: 0, ying: Math.round(amountCents / 2) };
     return { qi: 0, ying: 0 };
   }
-  /* 全行程結算：總使費、琪應還銘、楹應還銘、銘自己 */
+  /* 全行程結算：總花費、琪應還銘、楹應還銘、銘自己 */
   function settlement() {
     var total = 0, qi = 0, ying = 0;
     DAYS.forEach(function (d) {
@@ -1617,8 +1618,8 @@
 
   function settleCellsHtml(st) {
     return '<div class="settle-grid">' +
-      '<div class="settle-cell"><span>琪 應還銘</span><b class="' + (st.qi > 0 ? 'owed' : '') + '">¥' + money(st.qi) + '</b></div>' +
-      '<div class="settle-cell"><span>楹 應還銘</span><b class="' + (st.ying > 0 ? 'owed' : '') + '">¥' + money(st.ying) + '</b></div>' +
+      '<div class="settle-cell"><span>琪 應還給銘</span><b class="' + (st.qi > 0 ? 'owed' : '') + '">¥' + money(st.qi) + '</b></div>' +
+      '<div class="settle-cell"><span>楹 應還給銘</span><b class="' + (st.ying > 0 ? 'owed' : '') + '">¥' + money(st.ying) + '</b></div>' +
       '<div class="settle-cell"><span>銘自己</span><b>¥' + money(st.ming) + '</b></div>' +
       '</div>';
   }
@@ -1627,26 +1628,26 @@
   function renderSettlementCard() {
     var st = settlement();
     return '<div class="plan-settle">' +
-      '<div class="settle-head"><span>全行程使費合計（已記 ' + tripExpenseCount() + ' 筆）</span><b>¥' + money(st.total) + '</b></div>' +
+      '<div class="settle-head"><span>全程花費合計（已記 ' + tripExpenseCount() + ' 筆）</span><b>¥' + money(st.total) + '</b></div>' +
       settleCellsHtml(st) +
-      '<div class="settle-note">所有錢由銘先付；「應還銘」就是琪／楹最後要給銘的總數。</div>' +
-      (isOwner() ? '<div class="share-row"><button type="button" class="share-btn" data-act="share-view">分享檢閱連結（對方只可查看）</button></div>' : '') +
+      '<div class="settle-note">所有錢由銘先墊付；「應還給銘」就是琪／楹最後要還給銘的總數。</div>' +
+      (isOwner() ? '<div class="share-row"><button type="button" class="share-btn" data-act="share-view">分享只讀鏈接（對方只能查看）</button></div>' : '') +
       '</div>';
   }
 
-  /* 使費面板裡的即時預覽：輸入金額＋選分攤方式後，馬上看到誰要還銘多少 */
+  /* 花費面板裡的實時預覽：輸入金額＋選分攤方式後，馬上看到誰要還銘多少 */
   function splitPreviewHtml(amountRaw, split) {
     var info = SPLITS[split] || SPLITS.all3;
     var raw = String(amountRaw == null ? '' : amountRaw).replace(/[,\s¥￥]/g, '').replace(/^(nt|hk|rmb|cny)\$/i, '');
     var cents = 0;
     if (/^\d+(\.\d{0,2})?$/.test(raw)) cents = Math.round(parseFloat(raw) * 100);
     if (!(cents > 0)) {
-      return '<span class="sp-hint">' + esc(info.hint) + '；輸入金額後自動計算誰要還銘多少</span>';
+      return '<span class="sp-hint">' + esc(info.hint) + '；輸入金額後自動計算誰要還給銘多少</span>';
     }
     var sh = splitCents(cents, split);
     var ming = cents - sh.qi - sh.ying;
-    return '<span class="sp-item">琪 <b>' + (sh.qi > 0 ? '應還銘 ¥' + money(sh.qi / 100) : '不用付') + '</b></span>' +
-      '<span class="sp-item">楹 <b>' + (sh.ying > 0 ? '應還銘 ¥' + money(sh.ying / 100) : '不用付') + '</b></span>' +
+    return '<span class="sp-item">琪 <b>' + (sh.qi > 0 ? '應還給銘 ¥' + money(sh.qi / 100) : '不用付') + '</b></span>' +
+      '<span class="sp-item">楹 <b>' + (sh.ying > 0 ? '應還給銘 ¥' + money(sh.ying / 100) : '不用付') + '</b></span>' +
       '<span class="sp-item">銘自己 <b>¥' + money(ming / 100) + '</b></span>';
   }
   function updateSplitPreview() {
@@ -1669,14 +1670,14 @@
   }
 
   function openExpSheet(itemId) {
-    if (!isOwner()) { showToast('檢閱模式：只可查看，不能修改使費', 2000); return; }
+    if (!isOwner()) { showToast('只讀模式：只能查看，不能修改花費', 2000); return; }
     var found = findItem(itemId);
     if (!found) return;
     expItemId = itemId;
     var rec = expRecord(itemId);
     var cur = rec ? rec.amount : 0;
     var split = rec ? rec.split : 'all3';
-    if (SPLIT_ORDER.indexOf(split) < 0) split = 'all3'; // 舊版分攤方式 → 預設帶入三人平分
+    if (SPLIT_ORDER.indexOf(split) < 0) split = 'all3'; // 舊版分攤方式 → 默認帶入三人平分
     var noteVal = (rec && rec.note) ? rec.note : '';
     var cat = CATS[itemCat(found.it)] || CATS.attraction;
     var chips = SPLIT_ORDER.map(function (k) {
@@ -1686,21 +1687,21 @@
       '<div class="exp-head"><span class="cat-pill" style="color:' + cat.color + ';background:' + cat.bg + '">' +
         shortDate(found.day.date) + ' 週' + found.day.weekday + ' · ' + esc(found.it.time) + '</span></div>' +
       '<div class="exp-title">' + esc(found.it.title) + '</div>' +
-      '<label class="exp-label" for="exp-input">使費金額（人民幣 ¥）</label>' +
+      '<label class="exp-label" for="exp-input">花費金額（人民幣 ¥）</label>' +
       '<div class="exp-input-row"><span class="exp-cur">¥</span>' +
         '<input id="exp-input" class="exp-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="0.00" value="' + (cur > 0 ? cur.toFixed(2) : '') + '"></div>' +
       '<div class="exp-err" id="exp-err"></div>' +
       '<label class="exp-label exp-label-note" for="exp-note-input">項目／備註（選填）</label>' +
       '<div class="exp-note-row"><input id="exp-note-input" class="exp-note-input" type="text" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="例如：晚餐、車費、門票費、酒店" value="' + esc(noteVal) + '"></div>' +
-      '<div class="exp-label exp-label-split">呢筆錢點分？（錢由銘先付）</div>' +
+      '<div class="exp-label exp-label-split">這筆錢怎麼分？（錢由銘先墊付）</div>' +
       '<div class="split-grid" role="group" aria-label="分攤方式">' + chips + '</div>' +
       '<div class="split-preview" id="split-preview">' + splitPreviewHtml(cur > 0 ? cur.toFixed(2) : '', split) + '</div>' +
       '<div class="exp-actions">' +
         (cur > 0 ? '<button type="button" class="btn btn-ghost exp-clear" data-exp="clear">清除</button>' : '') +
         '<button type="button" class="btn btn-ghost exp-cancel" data-exp="cancel">取消</button>' +
-        '<button type="button" class="btn btn-primary exp-save" data-exp="save">儲存</button>' +
+        '<button type="button" class="btn btn-primary exp-save" data-exp="save">保存</button>' +
       '</div>' +
-      '<div class="exp-note">每項活動記一個總額（人民幣）＋分攤方式（三人平分／銘代琪付／銘代楹付／琪楹平分），可加文字備註（晚餐、車費、門票費…）。App 會自動計「琪／楹 最後要還銘多少」；金額只存在這支手機裡。</div>';
+      '<div class="exp-note">每項活動記一個總額（人民幣）＋分攤方式（三人平分／銘代琪付／銘代楹付／琪楹平分），可加文字備註（晚餐、車費、門票費…）。App 會自動計算「琪／楹 最後要還給銘多少」；金額只保存在這台手機裡。</div>';
 
     $$('.exp-mini.active, .exp-btn.active').forEach(function (b) { b.classList.remove('active'); });
     $$('[data-act="edit-exp"][data-item="' + itemId + '"]').forEach(function (b) { b.classList.add('active'); });
@@ -1738,7 +1739,7 @@
   }
 
   function saveExp() {
-    if (!isOwner()) { closeExpSheet(); showToast('檢閱模式：只可查看，不能修改使費', 2000); return; }
+    if (!isOwner()) { closeExpSheet(); showToast('只讀模式：只能查看，不能修改花費', 2000); return; }
     if (!expItemId) return;
     var inp = $('#exp-input');
     if (!inp) return;
@@ -1765,26 +1766,26 @@
   }
 
   function clearExp() {
-    if (!isOwner()) { closeExpSheet(); showToast('檢閱模式：只可查看，不能修改使費', 2000); return; }
+    if (!isOwner()) { closeExpSheet(); showToast('只讀模式：只能查看，不能修改花費', 2000); return; }
     if (!expItemId) return;
     delete state.expenses[expItemId];
     saveJSON(EXP_KEY, state.expenses);
     closeExpSheet();
-    showToast('已清除這項使費', 1600);
+    showToast('已清除這項花費', 1600);
     renderToday();
     renderPlan();
   }
 
   /* ------------------------------------------------------------------
-   * 擁有者解鎖（檢閱模式 → 輸入密碼 → 擁有者模式）
+   * 擁有者解鎖（只讀模式 → 輸入密碼 → 擁有者模式）
    * ------------------------------------------------------------------ */
   var ownerCloseTimer = null;
   function openOwnerSheet() {
     $('#owner-body').innerHTML =
-      '<div class="exp-head"><span class="cat-pill" style="color:#7A5EA8;background:#EEE8F7">擁有者模式</span></div>' +
-      '<div class="exp-title">開啟編輯權限</div>' +
-      '<div class="owner-note">只有 銘 可以修改記帳內容。輸入擁有者密碼，這部手機之後就可以新增／修改／清除使費（只需輸入一次）。</div>' +
-      '<label class="exp-label" for="owner-pin">擁有者密碼</label>' +
+      '<div class="exp-head"><span class="cat-pill" style="color:#7A5EA8;background:#EEE8F7">管理模式</span></div>' +
+      '<div class="exp-title">開啟管理權限</div>' +
+      '<div class="owner-note">只有 銘 可以修改記賬內容。輸入管理密碼後，這台手機就可以新增／修改／清除花費（只需輸入一次）。</div>' +
+      '<label class="exp-label" for="owner-pin">管理密碼</label>' +
       '<div class="exp-input-row"><input id="owner-pin" class="owner-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="請輸入密碼"></div>' +
       '<div class="exp-err" id="owner-err"></div>' +
       '<div class="exp-actions"><button type="button" class="btn btn-ghost" data-owner="cancel">取消</button><button type="button" class="btn btn-primary" data-owner="ok">確認</button></div>';
@@ -1815,15 +1816,15 @@
     var inp = $('#owner-pin');
     var pin = inp ? String(inp.value || '') : '';
     if (!pin) { ownerError('請輸入密碼'); if (inp) inp.focus(); return; }
-    if (!cfg.ownerHash) { ownerError('此版本未設定擁有者密碼'); return; }
+    if (!cfg.ownerHash) { ownerError('此版本未設定管理密碼'); return; }
     sha256Hex(pin).then(function (h) {
       if (h && h.toLowerCase() === String(cfg.ownerHash).toLowerCase()) {
         try { localStorage.setItem(OWNER_FLAG_KEY, String(cfg.ownerHash)); } catch (e) { /* ignore */ }
         closeOwnerSheet();
         enterOwnerMode();
-        showToast('已開啟擁有者模式：可以修改使費', 2400);
+        showToast('已開啟管理模式：可以修改花費', 2400);
       } else {
-        ownerError('密碼不正確');
+        ownerError('密碼錯誤');
         if (inp) { try { inp.select(); } catch (e) { /* ignore */ } }
       }
     }).catch(function () {
@@ -1839,7 +1840,7 @@
     renderPlan();
   }
 
-  /* iPhone 鍵盤彈出時把使費面板往上移，避免被鍵盤遮住 */
+  /* iPhone 鍵盤彈出時把花費面板往上移，避免被鍵盤遮住 */
   function expKeyboardShift() {
     var wrap = $('#exp-wrap'), panel = $('#exp-sheet');
     if (!wrap || !panel) return;
@@ -1851,7 +1852,7 @@
   }
 
   // ------------------------------------------------------------------
-  // 分頁切換
+  // 頁面切換
   // ------------------------------------------------------------------
   function switchTab(tab) {
     if (tab !== 'today' && tab !== 'plan' && tab !== 'map') tab = 'today';
@@ -1873,7 +1874,7 @@
       }
       if (state.geo.status === 'idle' && !state.hintShown) {
         state.hintShown = true;
-        showToast('按右下角 ◎ 可在地圖上顯示你的實時位置', 3600);
+        showToast('點右下角 ◎ 可在地圖上顯示你的實時位置', 3600);
       }
     }
   }
@@ -2003,7 +2004,7 @@
     else if (act === 'owner-open') { openOwnerSheet(); }
     else if (act === 'near-open') { openNearSheet(el.dataset.poi); }
     else if (act === 'offline-map') { preloadOfflineMap(); }
-    else if (act === 'offline-check') { updateOfflineCard(); showToast('已重新檢查離線快取', 1500); }
+    else if (act === 'offline-check') { updateOfflineCard(); showToast('已重新檢查離線緩存', 1500); }
     else if (act === 'flt-tab') { state.flightSel = el.dataset.flt; rerenderFlightCard(); }
     else if (act === 'flt-gate') { editFlightGate(el.dataset.flt); }
     else if (act === 'wx-refresh') { fetchCma(true); fetchWeather(true); }
@@ -2065,7 +2066,7 @@
   });
 
   // ------------------------------------------------------------------
-  // 北京實時天氣（Open-Meteo，免 API Key；每 10 分鐘更新；離線時用最後一次快取）
+  // 北京實時天氣（Open-Meteo，免 API Key；每 10 分鐘更新；離線時用最後一次緩存）
   // ------------------------------------------------------------------
   var WX_KEY = 'bjtrip.weather.v1';
   var WX_TTL = 10 * 60 * 1000;
@@ -2077,7 +2078,7 @@
 
   /* ---- 官方實況：中國氣象局 weather.cma.cn・北京站 54511（北京市氣象台觀測站）----
    * 免 API Key；回應帶 Access-Control-Allow-Origin: *，但會擋「外站 Referer」→ 必須 no-referrer。
-   * 每分鐘檢查一次，官方 lastUpdate 一變就更新畫面；抓不到時退回 Open-Meteo，再不行用最後快取。 */
+   * 每分鐘檢查一次，官方 lastUpdate 一變就更新畫面；抓不到時退回 Open-Meteo，再不行用最後緩存。 */
   var CMA_KEY = 'bjtrip.cmawx.v1';
   var CMA_TTL = 60 * 1000;
   var CMA_NOW_URL = 'https://weather.cma.cn/api/now/54511';
@@ -2087,7 +2088,7 @@
     // 注意：這裡在 state 建立時就被呼叫，CMA_KEY 還沒賦值，所以直接用字串 key
     var c = loadJSON('bjtrip.cmawx.v1', null);
     if (c && c.data && c.data.temp != null) {
-      // 先顯示上次的官方資料，App 一開就會馬上向氣象局檢查有沒有更新
+      // 先顯示上次的官方數據，App 一開就會馬上向氣象局檢查有沒有更新
       return { data: c.data, ts: c.ts || 0, status: 'ok', loading: false, error: null, cached: false, lastTry: 0 };
     }
     return { data: null, ts: 0, status: 'idle', loading: false, error: null, cached: false, lastTry: 0 };
@@ -2175,7 +2176,7 @@
     });
   }
 
-  /* JSONP 後備（<script> 載入；index.html 已設 <meta name="referrer" content="no-referrer">，不會帶 Referer） */
+  /* JSONP 後備（<script> 加載；index.html 已設 <meta name="referrer" content="no-referrer">，不會帶 Referer） */
   var jsonpSeq = 0;
   function jsonpJson(url, timeoutMs) {
     return new Promise(function (resolve, reject) {
@@ -2385,12 +2386,12 @@
     var c = cmS.data || null, o = omS.data || null;
     var head = '<div class="wx-head"><span class="wx-title">北京 · 實時天氣</span>';
     if (!c && !o) {
-      var h0 = head + '<span class="wx-updated"><button type="button" class="wx-refresh" data-act="wx-refresh" aria-label="重新整理天氣">↻</button></span></div>';
+      var h0 = head + '<span class="wx-updated"><button type="button" class="wx-refresh" data-act="wx-refresh" aria-label="刷新天氣">↻</button></span></div>';
       if (cmS.error && omS.error) {
         return '<div class="card wx-card" id="wx-card">' + h0 +
-          '<div class="wx-empty">暫時取得不到天氣資料（可能離線或連線失敗）。<br><button type="button" class="link-btn" data-act="wx-refresh">再試一次</button></div></div>';
+          '<div class="wx-empty">暫時無法獲取天氣數據（可能離線或連接失敗）。<br><button type="button" class="link-btn" data-act="wx-refresh">再試一次</button></div></div>';
       }
-      return '<div class="card wx-card" id="wx-card">' + h0 + '<div class="wx-empty">正在取得北京天氣…</div></div>';
+      return '<div class="card wx-card" id="wx-card">' + h0 + '<div class="wx-empty">正在獲取北京天氣…</div></div>';
     }
     var now = beijingNow();
     var isDay = o ? o.isDay : ((now.hh >= 6 && now.hh < 18) ? 1 : 0);
@@ -2409,12 +2410,12 @@
     // UV、降雨機率、24 小時預報：Open-Meteo（官方 now API 沒有這些欄位）
     var uvNow = o ? o.uvNow : null, uvMax = o ? o.uvMax : null;
     var uv = uvLevel(uvNow);
-    var popTxt = o ? (o.popNext3 != null ? ('未來 3 小時 ' + Math.round(o.popNext3) + '%') : (o.popMax != null ? ('今日 ' + Math.round(o.popMax) + '%') : '—')) : '—';
+    var popTxt = o ? (o.popNext3 != null ? ('未來 3 小時 ' + Math.round(o.popNext3) + '%') : (o.popMax != null ? ('今天 ' + Math.round(o.popMax) + '%') : '—')) : '—';
 
-    // 只有「最近一次向氣象局／Open-Meteo 抓取失敗」才標成未能更新；App 剛開時先顯示上次的官方資料係正常
+    // 只有「最近一次向氣象局／Open-Meteo 抓取失敗」才標成未能更新；App 剛開時先顯示上次的官方數據係正常
     var cmaFresh = !!(c && !cmS.error);
     var stale = c ? !!(cmS.error) : !!(omS.error);
-    var staleTxt = (typeof navigator !== 'undefined' && navigator.onLine === false) ? '離線快取' : '未能更新';
+    var staleTxt = (typeof navigator !== 'undefined' && navigator.onLine === false) ? '離線緩存' : '未能更新';
     var updatedTxt = (c && c.lastUpdate) ? ('官方 ' + String(c.lastUpdate).slice(-5) + ' 更新')
       : (o && omS.ts ? (fmtClock(omS.ts).slice(0, 5) + ' 更新') : '');
 
@@ -2426,7 +2427,7 @@
       }).join('') + '</div>';
     }
 
-    var range = (tMin != null && tMax != null) ? ('今日 ' + Math.round(tMin) + '° ~ ' + Math.round(tMax) + '°') : '';
+    var range = (tMin != null && tMax != null) ? ('今天 ' + Math.round(tMin) + '° ~ ' + Math.round(tMax) + '°') : '';
     var windTxt = (windDir ? windDir + ' ' : '') + (windKmh == null ? '—' : windKmh + ' km/h');
 
     // 未來 24 小時（每小時降雨機率；沒有官方實況可對照時才加顯示 Open-Meteo 的模式預報溫度，避免同卡兩個溫度打架）
@@ -2447,14 +2448,14 @@
 
     var foot = cmaFresh
       ? '實況：中國氣象局 weather.cma.cn・北京站 ' + esc(c.station || '54511') + '（每分鐘自動檢查更新）'
-      : (c ? '官方資料暫時未能更新，顯示 ' + esc(String(c.lastUpdate || '').slice(-5)) + ' 的官方實況（每分鐘自動重試）'
-           : '實況：Open-Meteo（官方資料暫時連不上，先用備用來源）');
+      : (c ? '官方數據暫時未能更新，顯示 ' + esc(String(c.lastUpdate || '').slice(-5)) + ' 的官方實況（每分鐘自動重試）'
+           : '實況：Open-Meteo（官方數據暫時連不上，先用備用來源）');
     if (o) foot += '｜UV、降雨機率、24 小時預報：Open-Meteo';
 
     return '<div class="card wx-card" id="wx-card">' +
       head + '<span class="wx-updated">' +
         (stale ? '<em class="wx-stale">' + staleTxt + '</em>' : '') + esc(updatedTxt) +
-        '<button type="button" class="wx-refresh" data-act="wx-refresh" aria-label="重新整理天氣">↻</button></span></div>' +
+        '<button type="button" class="wx-refresh" data-act="wx-refresh" aria-label="刷新天氣">↻</button></span></div>' +
       alertHtml +
       '<div class="wx-main">' +
         '<span class="wx-icon" aria-hidden="true">' + icon + '</span>' +
@@ -2463,7 +2464,7 @@
       '</div>' +
       '<div class="wx-grid">' +
         '<div class="wx-cell"><span>體感溫度</span><b>' + fmtTemp1(feels) + '°</b><i>濕度 ' + Math.round(hum == null ? 0 : hum) + '% · ' + esc(windTxt) + '</i></div>' +
-        '<div class="wx-cell"><span>UV 指數</span><b>' + (uvNow == null ? '—' : uvNow.toFixed(1)) + '<em class="uv-badge" style="color:' + uv.color + ';background:' + uv.bg + '">' + uv.text + '</em></b><i>今日最高 ' + (uvMax == null ? '—' : uvMax.toFixed(1)) + '</i></div>' +
+        '<div class="wx-cell"><span>UV 指數</span><b>' + (uvNow == null ? '—' : uvNow.toFixed(1)) + '<em class="uv-badge" style="color:' + uv.color + ';background:' + uv.bg + '">' + uv.text + '</em></b><i>今天最高 ' + (uvMax == null ? '—' : uvMax.toFixed(1)) + '</i></div>' +
         '<div class="wx-cell"><span>降雨</span><b>' + (raining ? Number(precip).toFixed(1) + ' mm' : '無雨') + '</b><i>' + (raining ? '正在下雨' : '目前無雨') + '</i><i>' + popTxt + '</i></div>' +
       '</div>' +
       hoursHtml +
@@ -2472,7 +2473,7 @@
   }
 
   // ------------------------------------------------------------------
-  // 繁體／簡體 一鍵切換（右上角「簡／繁」掣；原文資料保持繁體，用 OpenCC 即時轉簡體）
+  // 繁體／簡體 一鍵切換（右上角「簡／繁」掣；原文內容保持繁體，用 OpenCC 實時轉簡體）
   // ------------------------------------------------------------------
   var LANG_KEY = 'bjtrip.lang.v1';
   var langConv = null, langApplying = false, langObserver = null;
@@ -2579,7 +2580,7 @@
 
   // ------------------------------------------------------------------
   // 主頁頂：航班實時卡（去程 AQ1001 / 回程 CZ3178）
-  // 每秒倒數「距登機時間」、登機中／已起飛等狀態；閘口可點擊手動輸入
+  // 每秒倒數「距登機時間」、登機中／已起飛等狀態；登機口可點擊手動輸入
   // ------------------------------------------------------------------
   function flightById(id) { var fl = window.TRIP_FLIGHTS || {}; return fl[id] || null; }
   function flightTimes(f) {
@@ -2614,16 +2615,16 @@
       return { phase: 'pre', badge: '未出發', main: '距登機 ' + fmtFlightDur(t.board - nowMs), sub: '起飛 ' + shortDate(f.date) + ' ' + f.depTime + '（' + depAp + '）· 登機 ' + fmtBjtHM(t.board) };
     }
     if (nowMs < t.board) {
-      return { phase: 'checkin', badge: '可辦登機', main: '距登機 ' + fmtFlightDur(t.board - nowMs), sub: '可以辦理登機／過安檢 · ' + fmtBjtHM(t.board) + ' 開始登機（' + depAp + '）' };
+      return { phase: 'checkin', badge: '可值機', main: '距登機 ' + fmtFlightDur(t.board - nowMs), sub: '可以辦理值機／過安檢 · ' + fmtBjtHM(t.board) + ' 開始登機（' + depAp + '）' };
     }
     if (nowMs < t.close) {
-      return { phase: 'board', badge: '登機中', main: '登機中 · 仲有 ' + fmtFlightDur(t.close - nowMs), sub: '登機口 ' + fmtBjtHM(t.close) + ' 關閉 · 請尽快去閘口' };
+      return { phase: 'board', badge: '登機中', main: '登機中 · 還有 ' + fmtFlightDur(t.close - nowMs), sub: '登機口 ' + fmtBjtHM(t.close) + ' 關閉 · 請馬上前往登機口' };
     }
     if (nowMs < t.dep) {
-      return { phase: 'closing', badge: '快關閘', main: '登機口即將關閉 · ' + fmtFlightDur(t.dep - nowMs) + ' 後起飛', sub: '請立即去閘口（' + depAp + '）' };
+      return { phase: 'closing', badge: '即將關閉', main: '登機口即將關閉 · ' + fmtFlightDur(t.dep - nowMs) + ' 後起飛', sub: '請立即前往登機口（' + depAp + '）' };
     }
     if (nowMs < t.arr) {
-      return { phase: 'inflight', badge: '已起飛', main: '已起飛 · 預計 ' + f.arrTime + ' 到達', sub: '仲有 ' + fmtFlightDur(t.arr - nowMs) + ' · ' + arrAp };
+      return { phase: 'inflight', badge: '已起飛', main: '已起飛 · 預計 ' + f.arrTime + ' 到達', sub: '還有 ' + fmtFlightDur(t.arr - nowMs) + ' · ' + arrAp };
     }
     return { phase: 'landed', badge: '已到達', main: '已到達 ' + arrAp, sub: f.arrTime + ' 到達（' + shortDate(f.date) + '）' };
   }
@@ -2652,9 +2653,9 @@
       '<div class="flt-date">' + fmtDate(f.date) + ' · ' + esc(f.airline) + ' ' + esc(f.flightNo) + ' · 已出票</div>' +
       '<div class="flt-live"><div class="flt-main" id="flt-main">' + esc(st.main) + '</div><div class="flt-sub" id="flt-sub">' + esc(st.sub) + '</div></div>' +
       '<div class="flt-grid">' +
-        '<button type="button" class="flt-cell flt-gate" data-act="flt-gate" data-flt="' + sel + '"><span>閘口（點擊設定）</span><b id="flt-gate">' + (gate ? esc(gate) : '未公佈') + '</b></button>' +
+        '<button type="button" class="flt-cell flt-gate" data-act="flt-gate" data-flt="' + sel + '"><span>登機口（點擊設置）</span><b id="flt-gate">' + (gate ? esc(gate) : '未公佈') + '</b></button>' +
         '<div class="flt-cell"><span>開始登機</span><b>' + fmtBjtHM(t.board) + '</b></div>' +
-        '<div class="flt-cell"><span>閘口關閉</span><b>' + fmtBjtHM(t.close) + '</b></div>' +
+        '<div class="flt-cell"><span>登機口關閉</span><b>' + fmtBjtHM(t.close) + '</b></div>' +
       '</div>' +
       '<div class="flt-foot"><span>出行人：' + esc((f.passengers || []).join('、')) + '</span>' +
         (f.airportLink ? '<a class="flt-link" href="' + esc(f.airportLink.url) + '" target="_blank" rel="noopener">' + esc(f.airportLink.label) + ' ›</a>' : '') + '</div>' +
@@ -2684,13 +2685,13 @@
     var f = flightById(id);
     if (!f) return;
     var cur = state.flightGates[id] || '';
-    var v = window.prompt('輸入 ' + f.flightNo + '（' + f.label + ' ' + shortDate(f.date) + '）嘅閘口／登機口，例如 B12、104。\n留空再按確定 = 清除。', cur);
+    var v = window.prompt('請輸入 ' + f.flightNo + '（' + f.label + ' ' + shortDate(f.date) + '）的登機口，例如 B12、104。\n留空後點確定 = 清除。', cur);
     if (v === null) return;
     v = String(v).trim().slice(0, 12);
     if (v) state.flightGates[id] = v; else delete state.flightGates[id];
     saveJSON('bjtrip.flightgates.v1', state.flightGates);
     rerenderFlightCard();
-    showToast(v ? '已更新 ' + f.flightNo + ' 閘口：' + v : '已清除 ' + f.flightNo + ' 閘口', 1800);
+    showToast(v ? '已更新 ' + f.flightNo + ' 登機口：' + v : '已清除 ' + f.flightNo + ' 登機口', 1800);
   }
 
   // ------------------------------------------------------------------
@@ -2698,7 +2699,7 @@
   // ------------------------------------------------------------------
   function init() {
     if (qs.get('day') && dayOfKey(qs.get('day'))) state.planDay = qs.get('day');
-    // 檢閱模式：由分享連結 #view=... 載入使費快照（並存在這部手機，加到主畫面後再開也看到同一份）
+    // 只讀模式：由分享鏈接 #view=... 加載花費快照（並存在這台手機，添加到主屏幕後再開也看到同一份）
     if (state.viewMode !== 'owner') {
       var hp = parseHashParams();
       var snap = hp.view ? decodeExpensesPayload(hp.view) : null;
@@ -2734,7 +2735,7 @@
     }
     setInterval(tick, 1000);
 
-    // 天氣：載入時先顯示快取，並馬上向氣象局檢查有沒有更新；之後每分鐘檢查（前景時），回到前景／重新連線也馬上檢查
+    // 天氣：加載時先顯示緩存，並馬上向氣象局檢查有沒有更新；之後每分鐘檢查（前景時），回到前景／重新連接也馬上檢查
     fetchCma(true);
     fetchWeather(false);
     document.addEventListener('visibilitychange', function () {
