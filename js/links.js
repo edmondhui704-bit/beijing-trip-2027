@@ -96,11 +96,14 @@ window.TRIP_LINKS = {
   guomao: { kw: "国贸商城" },
   lanna: { kw: "兰纳泰餐厅 国贸银泰" },
 
-  /* ---------- 1/9 軍都山滑雪 ---------- */
-  jundushan: {
-    kw: "军都山滑雪场",
-    wechat: [{ name: "军都山滑雪场", kind: "account", note: "官方公眾號" }]
+  /* ---------- 1/9 慕田峪長城（取代軍都山滑雪） ---------- */
+  mutianyu: {
+    kw: "慕田峪长城",
+    web: [{ label: "慕田峪長城官網", url: "https://www.mutianyugreatwall.com/" }],
+    wechat: [{ name: "慕田峪长城", kind: "miniapp", note: "門票・纜車・開放情況" }]
   },
+  schoolhouse: { kw: "小园餐厅 慕田峪" },
+  brickyard: { kw: "瓦厂酒店 怀柔" },
   jinsong: { kw: "劲松美食" },
 
   /* ---------- 1/10 天壇 + 前門 + 楊梅竹斜街 ---------- */
