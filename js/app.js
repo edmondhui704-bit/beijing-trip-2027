@@ -676,11 +676,15 @@
       : tp.phase === 'during' ? '點下方時間表右邊的 ＋¥ 記花費'
       : tp.phase === 'after' ? '旅程的花費記錄'
       : '在「行程」頁面點「＋ 記錄花費」';
+    // 結算只在最後一天（1/11）或旅程結束後先顯示
+    var isFinal = tp.phase === 'after' || (tp.phase === 'during' && tp.day.date === TRIP.endDate);
     var st = settlement();
-    var settle = '<div class="settle-strip">' +
-      '<div class="settle-strip-title">結算（全部由銘墊付）</div>' +
-      settleCellsHtml(st) +
-      '</div>';
+    var settle = isFinal
+      ? '<div class="settle-strip">' +
+        '<div class="settle-strip-title">全程結算（全部由銘墊付）</div>' +
+        settleCellsHtml(st) +
+        '</div>'
+      : '';
     var shareRow = isOwner()
       ? '<div class="share-row"><button type="button" class="share-btn" data-act="share-view">分享只讀鏈接（對方只能查看）</button></div>'
       : '';
@@ -735,7 +739,7 @@
     var html = viewBannerHtml() + '<div class="plan-head">' +
       '<div class="plan-date">' + fmtDate(day.date) + (isToday ? '<span class="today-badge">今天</span>' : '') + '</div>' +
       '<div class="plan-title">' + esc(day.title) + '</div>' +
-      '<div class="plan-meta"><span>' + day.items.length + ' 個行程</span><span class="plan-exp">花費合計 ¥' + money(dayExpense(day)) + '</span></div>' +
+      '<div class="plan-meta"><span>' + day.items.length + ' 個行程</span></div>' +
       '</div><div class="timeline">';
 
     var nowLineDone = false;
@@ -786,7 +790,9 @@
     if (day.tip) {
       html += '<div class="tip-card"><span class="tip-icon">!</span><div><b>小提示</b><p>' + esc(day.tip) + '</p></div></div>';
     }
-    html += renderSettlementCard();
+    // 每日最底：當日花費總數；最後一天（1/11）再加全程結算
+    html += renderDayTotalCard(day);
+    if (day.date === TRIP.endDate) html += renderSettlementCard();
     $('#plan-content').innerHTML = html;
   }
 
@@ -1624,10 +1630,21 @@
       '</div>';
   }
 
-  /* 行程頁最底的「全行程結算」卡 */
+  /* 行程頁每日最底的「當日花費總數」卡 */
+  function renderDayTotalCard(day) {
+    var de = dayExpense(day);
+    var n = dayExpenseCount(day);
+    return '<div class="card day-total" id="day-total">' +
+      '<div class="day-total-head"><span class="day-total-label">' + fmtDate(day.date) + ' 花費總數</span><b>¥' + money(de) + '</b></div>' +
+      '<div class="day-total-sub">已記 ' + n + ' 筆' + (isOwner() ? ' · 點各項右邊的「＋ 記錄花費」新增' : '') + '</div>' +
+      '</div>';
+  }
+
+  /* 最後一天（1/11）最底的「全程結算」卡 */
   function renderSettlementCard() {
     var st = settlement();
-    return '<div class="plan-settle">' +
+    return '<div class="plan-settle" id="plan-settle">' +
+      '<div class="settle-kicker">全程結算</div>' +
       '<div class="settle-head"><span>全程花費合計（已記 ' + tripExpenseCount() + ' 筆）</span><b>¥' + money(st.total) + '</b></div>' +
       settleCellsHtml(st) +
       '<div class="settle-note">所有錢由銘先墊付；「應還給銘」就是琪／楹最後要還給銘的總數。</div>' +
