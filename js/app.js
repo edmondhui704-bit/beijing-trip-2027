@@ -2737,9 +2737,9 @@
       var f = d.friend || {};
       return {
         which: 'friend',
-        entryTitle: f.entryTitle || '女性朋友行李清單',
-        kicker: f.kicker || '琪、楹各自準備',
-        title: f.title || '女性朋友行李清單',
+        entryTitle: f.entryTitle || '美女行李清單',
+        kicker: f.kicker || '兩位美女各自準備',
+        title: f.title || '美女行李清單',
         note: f.note || '',
         categories: f.categories || [],
         cls: ' friend',
