@@ -579,6 +579,7 @@
       '<div class="next-title">' + esc(it.title) + '</div>' +
       '<div class="next-meta"><span class="nm-time">' + dayStr + esc(it.time) + '</span>' +
       (poi ? '<span class="nm-place">' + IC.pin + esc(poi.short || poi.name) + '</span>' : '') + '</div>' +
+      (it.optional ? '<div class="next-optional">✂ ' + esc(it.optional) + '</div>' : '') +
       (it.desc ? '<div class="next-desc">' + esc(it.desc) + '</div>' : '') +
       (poi ? '<div class="next-actions">' +
         '<button type="button" class="btn btn-ghost" data-act="map" data-poi="' + poiId + '" data-day="' + f.day.date + '">' + IC.map + '地圖</button>' +
@@ -644,7 +645,7 @@
       var recNote = expRecord(it.id);
       var inner = '<span class="tl-row-time">' + esc(it.time) + '</span>' +
         '<span class="tl-row-dot" style="--c:' + cat.color + '"></span>' +
-        '<span class="tl-row-main"><span class="tl-row-title">' + esc(it.title) + '</span>' +
+        '<span class="tl-row-main"><span class="tl-row-title">' + esc(it.title) + (it.optional ? '<span class="tl-row-opt">可去除</span>' : '') + '</span>' +
         ((poi || (recNote && recNote.note))
           ? '<span class="tl-row-meta">' +
             (poi ? '<span class="tl-row-place">' + esc(poi.short || poi.name) + '</span>' : '') +
@@ -769,6 +770,7 @@
         '<div class="tl-card card">' +
           '<div class="tl-head"><span class="tl-time">' + esc(it.time) + '</span><span class="cat-pill" style="color:' + cat.color + ';background:' + cat.bg + '">' + cat.label + '</span>' + pill + '</div>' +
           '<div class="tl-title">' + esc(it.title) + '</div>' +
+          (it.optional ? '<div class="tl-optional"><span class="opt-ic" aria-hidden="true">✂</span><span>' + esc(it.optional) + '</span></div>' : '') +
           (it.desc ? '<div class="tl-desc">' + esc(it.desc) + '</div>' : '') +
           (poi ?
             '<div class="tl-place">' + IC.pin + '<span>' + esc(poi.name) + (pp.approx ? '<em class="approx">大致位置</em>' : '') + '</span></div>' +
