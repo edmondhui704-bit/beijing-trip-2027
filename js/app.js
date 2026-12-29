@@ -261,6 +261,7 @@
     offline: { loading: false },
     flightSel: null,
     flightGates: loadJSON('bjtrip.flightgates.v1', {}),
+    luggage: loadJSON('bjtrip.luggage.v1', {}),
     geo: { status: 'idle', lat: null, lng: null, acc: null, ts: 0, err: null, watchId: null },
     phaseSig: '',
     hintShown: false
@@ -369,7 +370,7 @@
     if (!el) return;
     var now = beijingNow();
     var tp = tripPhase(now);
-    var html = installHintHtml() + viewBannerHtml() + renderFlightCard();
+    var html = installHintHtml() + viewBannerHtml() + renderFlightCard() + renderLuggageButton();
 
     if (tp.phase === 'before') {
       html += '<div class="card hero hero-count">' +
@@ -1933,6 +1934,9 @@
       return;
     }
 
+    var bagClose = target.closest('#bag-body [data-bag-close]');
+    if (bagClose) { closeBagSheet(); return; }
+
     var nearEl = target.closest('#near-body [data-near-close], #near-body [data-near-amap], #near-body [data-near-dp], #near-body [data-near-mt], #near-body [data-near-nav]');
     if (nearEl) {
       var nd = nearEl.dataset;
@@ -2024,6 +2028,9 @@
     else if (act === 'offline-check') { updateOfflineCard(); showToast('已重新檢查離線緩存', 1500); }
     else if (act === 'flt-tab') { state.flightSel = el.dataset.flt; rerenderFlightCard(); }
     else if (act === 'flt-gate') { editFlightGate(el.dataset.flt); }
+    else if (act === 'bag-open') { openBagSheet(); }
+    else if (act === 'bag-toggle') { toggleBagItem(el.dataset.bag); }
+    else if (act === 'bag-reset') { resetBag(); }
     else if (act === 'wx-refresh') { fetchCma(true); fetchWeather(true); }
     else if (act === 'dismiss-install') {
       installHintDismissed = true;
@@ -2037,8 +2044,11 @@
   $('#exp-backdrop').addEventListener('click', closeExpSheet);
   $('#owner-backdrop').addEventListener('click', closeOwnerSheet);
   $('#near-backdrop').addEventListener('click', closeNearSheet);
+  $('#bag-backdrop').addEventListener('click', closeBagSheet);
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape') {
+      var bw = $('#bag-wrap');
+      if (bw && !bw.classList.contains('sheet-hidden')) { closeBagSheet(); return; }
       var ow = $('#owner-wrap');
       if (ow && !ow.classList.contains('sheet-hidden')) { closeOwnerSheet(); return; }
       var ew = $('#exp-wrap');
@@ -2709,6 +2719,126 @@
     saveJSON('bjtrip.flightgates.v1', state.flightGates);
     rerenderFlightCard();
     showToast(v ? '已更新 ' + f.flightNo + ' 登機口：' + v : '已清除 ' + f.flightNo + ' 登機口', 1800);
+  }
+
+  // ------------------------------------------------------------------
+  // 要帶的行李：第一頁按鈕 + 底部清單面板（勾選存在 localStorage）
+  // ------------------------------------------------------------------
+  var LUG_KEY = 'bjtrip.luggage.v1';
+  var bagCloseTimer = null;
+  function luggageData() { return window.TRIP_LUGGAGE || { categories: [] }; }
+  function luggageStats() {
+    var total = 0, done = 0;
+    luggageData().categories.forEach(function (c) {
+      (c.items || []).forEach(function (it) { total++; if (state.luggage[it.id]) done++; });
+    });
+    return { total: total, done: done };
+  }
+  function renderLuggageButton() {
+    var s = luggageStats();
+    if (!s.total) return '';
+    var allDone = s.done >= s.total;
+    return '<button type="button" class="luggage-entry' + (allDone ? ' done' : '') + '" id="luggage-entry" data-act="bag-open" aria-label="打開要帶的行李清單">' +
+      '<span class="luggage-ic" aria-hidden="true">🧳</span>' +
+      '<span class="luggage-txt"><b>要帶的行李</b><small>' + (allDone ? '全部 ' + s.total + ' 項已準備 ✓' : '已準備 ' + s.done + '／' + s.total + ' 項・點擊查看清單') + '</small></span>' +
+      '<span class="luggage-count">' + s.done + '<small>/' + s.total + '</small></span>' +
+      '<span class="luggage-arrow" aria-hidden="true">›</span>' +
+      '</button>';
+  }
+  function refreshLuggageButton() {
+    var b = $('#luggage-entry');
+    if (b) b.outerHTML = renderLuggageButton();
+  }
+  function renderBagSheet() {
+    var data = luggageData();
+    var s = luggageStats();
+    var pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+    var cats = data.categories.map(function (cat, idx) {
+      var items = cat.items || [];
+      var cdone = items.filter(function (it) { return !!state.luggage[it.id]; }).length;
+      var rows = items.map(function (it) {
+        var on = !!state.luggage[it.id];
+        return '<button type="button" class="bag-item' + (on ? ' on' : '') + '" data-act="bag-toggle" data-bag="' + esc(it.id) + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '">' +
+          '<span class="bag-check" aria-hidden="true">' + (on ? '✓' : '') + '</span>' +
+          '<span class="bag-text">' + esc(it.text) + '</span></button>';
+      }).join('');
+      return '<section class="bag-cat">' +
+        '<div class="bag-cat-head"><span class="bag-cat-no">' + (idx + 1) + '</span><h3 class="bag-cat-title">' + esc(cat.title) + '</h3>' +
+          '<span class="bag-cat-count" data-bag-cat="' + esc(cat.id) + '">' + cdone + '/' + items.length + '</span></div>' +
+        '<div class="bag-items">' + rows + '</div></section>';
+    }).join('');
+    $('#bag-body').innerHTML =
+      '<div class="bag-top">' +
+        '<div class="bag-head"><div><div class="bag-kicker">出發前收拾行李</div><h2 class="bag-title">要帶的行李</h2></div>' +
+          '<button type="button" class="sheet-x" data-bag-close="1" aria-label="關閉">✕</button></div>' +
+        '<div class="bag-summary"><div class="bag-sum-bar"><i id="bag-sum-fill" style="width:' + pct + '%"></i></div>' +
+          '<div class="bag-sum-row"><span id="bag-sum-text">已準備 ' + s.done + '／' + s.total + ' 項</span>' +
+            '<button type="button" class="bag-reset" data-act="bag-reset">全部取消</button></div></div>' +
+      '</div>' +
+      '<div class="bag-list">' + cats + '</div>' +
+      '<div class="bag-foot">點一下項目即可勾選／取消；進度會自動保存在這台手機，離線也看得到。</div>';
+  }
+  function openBagSheet() {
+    renderBagSheet();
+    var wrap = $('#bag-wrap');
+    if (!wrap) return;
+    clearTimeout(bagCloseTimer);
+    wrap.classList.remove('sheet-hidden');
+    wrap.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { wrap.classList.add('sheet-open'); });
+    });
+    var panel = $('#bag-sheet');
+    if (panel) panel.scrollTop = 0;
+  }
+  function closeBagSheet() {
+    var wrap = $('#bag-wrap');
+    if (!wrap || wrap.classList.contains('sheet-hidden')) return;
+    wrap.classList.remove('sheet-open');
+    wrap.setAttribute('aria-hidden', 'true');
+    clearTimeout(bagCloseTimer);
+    bagCloseTimer = setTimeout(function () { wrap.classList.add('sheet-hidden'); }, 300);
+  }
+  function toggleBagItem(id) {
+    if (!id) return;
+    var on = !state.luggage[id];
+    if (on) state.luggage[id] = true; else delete state.luggage[id];
+    saveJSON(LUG_KEY, state.luggage);
+    var btn = $('#bag-body [data-bag="' + id + '"]');
+    if (btn) {
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      var chk = btn.querySelector('.bag-check');
+      if (chk) chk.textContent = on ? '✓' : '';
+    }
+    var cat = null;
+    luggageData().categories.forEach(function (c) {
+      (c.items || []).forEach(function (it) { if (it.id === id) cat = c; });
+    });
+    var s = luggageStats();
+    var pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+    var fill = $('#bag-sum-fill');
+    if (fill) fill.style.width = pct + '%';
+    var txt = $('#bag-sum-text');
+    if (txt) txt.textContent = '已準備 ' + s.done + '／' + s.total + ' 項';
+    if (cat) {
+      var cc = document.querySelector('#bag-body [data-bag-cat="' + cat.id + '"]');
+      if (cc) {
+        var n = (cat.items || []).filter(function (it) { return !!state.luggage[it.id]; }).length;
+        cc.textContent = n + '/' + (cat.items || []).length;
+      }
+    }
+    refreshLuggageButton();
+  }
+  function resetBag() {
+    var s = luggageStats();
+    if (!s.done) { showToast('目前沒有已勾選的項目', 1500); return; }
+    if (!window.confirm('要清除全部行李勾選嗎？')) return;
+    state.luggage = {};
+    saveJSON(LUG_KEY, state.luggage);
+    renderBagSheet();
+    refreshLuggageButton();
+    showToast('已清除全部行李勾選', 1600);
   }
 
   // ------------------------------------------------------------------
