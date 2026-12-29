@@ -39,7 +39,10 @@
       <div class="tb-date"><span id="clock-date">—</span><span class="tb-tz">北京時間</span></div>
     </div>
     <div class="tb-right">
-      <div class="tb-chip" id="trip-chip">—</div>
+      <div class="tb-row">
+        <button type="button" id="lang-btn" class="lang-btn" data-no-i18n aria-label="切換繁體／簡體字" title="切換成簡體字">簡</button>
+        <div class="tb-chip" id="trip-chip">—</div>
+      </div>
       <div class="tb-local" id="clock-local"></div>
     </div>
   </header>
@@ -140,6 +143,7 @@
 <script src="js/data.js"></script>
 <script src="js/links.js"></script>
 <script src="js/nearby.js"></script>
+<script src="js/opencc_t2cn.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
