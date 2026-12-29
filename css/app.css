@@ -1370,6 +1370,7 @@ button.tl-row-btn:active { background: #FAF6F0; border-radius: 12px; }
 .sheet-layer { position: absolute; inset: 0; z-index: 3000; }
 #near-wrap { z-index: 3050; }
 #exp-wrap { z-index: 3100; }
+#bag-wrap { z-index: 3150; }
 #owner-wrap { z-index: 3200; }
 .sheet-layer.sheet-hidden { display: none; }
 .sheet-backdrop {
@@ -1890,6 +1891,50 @@ button.flt-gate:active { transform: scale(.97); }
 .flt-link { color: #1F5FA8; font-weight: 700; text-decoration: none; white-space: nowrap; }
 
 /* ---------------------------------------------------------------------
+ * 主頁頂：要帶的行李（入口按鈕）
+ * ------------------------------------------------------------------- */
+.luggage-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  border: 1.5px solid #E8D9C2;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF8ED 100%);
+  box-shadow: var(--shadow);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform .1s ease, border-color .15s ease;
+}
+.luggage-entry:active { transform: scale(.985); }
+.luggage-ic {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #FBEEDA;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+}
+.luggage-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.luggage-txt b { font-size: 15px; font-weight: 800; color: var(--ink); letter-spacing: .01em; }
+.luggage-txt small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.luggage-count { flex: none; font-size: 15px; font-weight: 800; color: #95560F; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.luggage-count small { font-size: 11px; font-weight: 700; color: #B49A79; }
+.luggage-arrow { flex: none; font-size: 20px; line-height: 1; color: #C9B79E; }
+.luggage-entry.done { border-color: #BFD9C6; background: linear-gradient(180deg, #F7FCF8 0%, #ECF7EF 100%); }
+.luggage-entry.done .luggage-ic { background: #DFF0E4; }
+.luggage-entry.done .luggage-count { color: #2F7A4B; }
+
+/* ---------------------------------------------------------------------
  * 檢閱模式 / 擁有者模式
  * ------------------------------------------------------------------- */
 .viewer-banner {
@@ -1985,6 +2030,102 @@ button.flt-gate:active { transform: scale(.97); }
   border-radius: 0;
 }
 .owner-input::placeholder { color: #CFC6BA; font-weight: 500; font-size: 16px; letter-spacing: 0; }
+
+/* ---------------------------------------------------------------------
+ * 要帶的行李清單面板
+ * ------------------------------------------------------------------- */
+#bag-sheet {
+  max-height: 90%;
+  padding: 6px 0 calc(14px + env(safe-area-inset-bottom));
+}
+.bag-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+  padding: 0 18px 10px;
+}
+.bag-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.bag-head .sheet-x { margin-top: 2px; flex: none; }
+.bag-kicker { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .08em; }
+.bag-title { font-size: 22px; font-weight: 800; line-height: 1.3; color: var(--ink); margin: 1px 0 0; }
+.bag-summary { margin-top: 9px; }
+.bag-sum-bar { height: 7px; border-radius: 999px; background: #F3EEE6; overflow: hidden; }
+.bag-sum-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #D9A441, #B66A2C); transition: width .2s ease; }
+.bag-sum-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.bag-sum-row span { font-size: 12.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bag-reset { border: none; background: transparent; color: #B4553A; font-family: inherit; font-size: 12px; font-weight: 700; padding: 4px 2px; cursor: pointer; white-space: nowrap; }
+.bag-list { padding: 0 18px; }
+.bag-cat { margin-top: 14px; }
+.bag-cat:first-child { margin-top: 4px; }
+.bag-cat-head { display: flex; align-items: center; gap: 8px; margin: 0 2px 7px; }
+.bag-cat-no {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  background: #8E2A22;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+.bag-cat-title { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 800; line-height: 1.4; color: var(--ink); }
+.bag-cat-count {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: #F5F0E8;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bag-items { background: #FAF7F2; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.bag-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid #EFE8DE;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.bag-item:last-child { border-bottom: none; }
+.bag-item:active { background: #F3ECE1; }
+.bag-check {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  margin-top: 1px;
+  border-radius: 7px;
+  border: 1.8px solid #CDBFAE;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  transition: background .12s ease, border-color .12s ease;
+}
+.bag-item.on .bag-check { background: #2F7A4B; border-color: #2F7A4B; }
+.bag-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.bag-item.on .bag-text { color: #9A9187; text-decoration: line-through; text-decoration-color: #C9BDAE; }
+.bag-foot { padding: 14px 18px 4px; font-size: 11.5px; color: #9A9187; line-height: 1.6; }
 
 /* ---------------------------------------------------------------------
  * 附近餐廳推薦
