@@ -415,18 +415,18 @@
    * ------------------------------------------------------------------ */
   function renderOfflineCard() {
     return '<div class="card off-card" id="off-card">' +
-      '<div class="off-head"><span class="off-title">離線・內地使用</span><span class="off-state" id="off-state">檢查中…</span></div>' +
+      '<div class="off-head"><span class="off-title">使用狀態</span><span class="off-state" id="off-state">檢查中…</span></div>' +
       '<div class="off-rows">' +
         '<div class="off-row"><span>App 離線快取</span><b id="off-shell">—</b></div>' +
-        '<div class="off-row"><span>高德離線地圖圖磚</span><b id="off-tiles">—</b></div>' +
+        '<div class="off-row"><span>離線地圖（可選備用）</span><b id="off-tiles">—</b></div>' +
         '<div class="off-row"><span>主畫面安裝</span><b id="off-standalone">—</b></div>' +
       '</div>' +
       '<div class="off-progress" id="off-progress" hidden><div class="off-bar"><i id="off-bar-fill"></i></div><span id="off-progress-text"></span></div>' +
       '<div class="off-actions">' +
-        '<button type="button" class="btn btn-small btn-primary" data-act="offline-map">下載離線地圖（景點周邊）</button>' +
+        '<button type="button" class="btn btn-small btn-ghost" data-act="offline-map">下載離線地圖（可選備用）</button>' +
         '<button type="button" class="btn btn-small btn-ghost" data-act="offline-check">重新檢查</button>' +
       '</div>' +
-      '<div class="off-note">出門前（用屋企 WiFi）下載好，到內地就算<b>完全冇網絡</b>都開到行程、地圖、實時定位、導航、使費（App 本身已快取，唔使再連原本網址）。有網絡時：官方天氣用中國氣象局、底圖同導航用高德、點評／美團／微信都係內地服務。</div>' +
+      '<div class="off-note"><b>正常使用唔使做任何設定</b>：喺北京有網絡時，開 App 就即時睇到官方天氣（中國氣象局，每分鐘更新）、高德地圖、高德導航、附近餐廳同使費，全部係內地服務。呢度只係<b>可選備用</b>：想喺地鐵／冇訊號時都睇到地圖，先至需要下載離線地圖；唔下載都唔影響正常使用。</div>' +
       '</div>';
   }
 
@@ -489,13 +489,13 @@
       var shell = arr[0], tiles = arr[1], shellKey = arr[2];
       var sEl = $('#off-shell'), tEl = $('#off-tiles'), st = $('#off-state');
       if (!sEl || !tEl || !st) return; // 卡片可能已重新渲染
-      if (shell.length >= 16) { sEl.textContent = '✓ ' + shell.length + ' 個檔案（' + (shellKey || '').replace('bjtrip-shell-', '') + '）'; sEl.className = 'ok'; }
+      if (shell.length >= 16) { sEl.textContent = '✓ 已快取（' + (shellKey || '').replace('bjtrip-shell-', '') + '）'; sEl.className = 'ok'; }
       else { sEl.textContent = '未完成（' + shell.length + ' 個）'; sEl.className = 'warn'; }
-      tEl.textContent = tiles.length ? (tiles.length + ' 張（已預載）') : '未預載（按下面按鈕下載）';
-      tEl.className = tiles.length >= 200 ? 'ok' : (tiles.length ? '' : 'warn');
+      tEl.textContent = tiles.length ? (tiles.length + ' 張（備用已預載）') : '未預載（可選・唔影響使用）';
+      tEl.className = tiles.length >= 200 ? 'ok' : '';
       var ready = shell.length >= 16 && tiles.length >= 200;
-      st.textContent = ready ? '✓ 離線就緒' : '未完全就緒';
-      st.className = ready ? 'ok' : 'warn';
+      st.textContent = ready ? '✓ 有網即用・離線備用已就緒' : '✓ 有網即用';
+      st.className = 'ok';
     }).catch(function () {});
   }
 
@@ -536,7 +536,7 @@
           st.loading = false;
           if (bar) bar.style.width = '100%';
           if (ptext) ptext.textContent = '完成：新下載 ' + ok + ' 張，失敗 ' + fail + ' 張（共 ' + (already + ok) + ' 張）';
-          showToast('離線地圖下載完成：新增 ' + ok + ' 張' + (fail ? '（' + fail + ' 張失敗，可再按一次補齊）' : ''), 3200);
+          showToast('離線備用已完成：新增 ' + ok + ' 張' + (fail ? '（' + fail + ' 張失敗，可再按一次補齊）' : ''), 3200);
           updateOfflineCard();
           return;
         }
