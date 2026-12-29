@@ -3,6 +3,7 @@
  * ---------------------------------------------------------------------
  * 每個地點（poi id）可以設定：
  *   kw      搜尋關鍵字（簡體，用於大眾點評／美團搜尋；北京城市代號 = 2）
+ *   app     [{ label, url }] 打開手機 App（url = App Store 連結；iOS 用 itms-apps:// 開）
  *   web     [{ label, url }] 官方網站
  *   wechat  [{ name, kind: 'miniapp' | 'account', note }]
  *           微信小程式／公眾號：按一下會複製 name 並打開微信，
@@ -56,20 +57,17 @@ window.TRIP_LINKS = {
   qianmen: { kw: "前门大街" },
   siji: { kw: "四季民福 前门店" },
 
-  /* ---------- 1/7 環球影城 ---------- */
+  /* ---------- 1/7 環球影城（只保留「打開北京環球度假區 App」；官網／微信小程式已移除） ---------- */
   universal: {
     kw: "北京环球影城",
-    web: [{ label: "北京環球度假區官網", url: "https://www.universalbeijingresort.com/zh_CN" }],
-    wechat: [{ name: "北京环球度假区", kind: "miniapp", note: "門票・預約・園區地圖" }]
+    app: [{ label: "打開北京環球度假區 App", url: "https://apps.apple.com/cn/app/id1535766300" }]
   },
   harry: {
-    web: [{ label: "北京環球度假區官網", url: "https://www.universalbeijingresort.com/zh_CN" }],
-    wechat: [{ name: "北京环球度假区", kind: "miniapp", note: "門票・預約・園區地圖" }]
+    app: [{ label: "打開北京環球度假區 App", url: "https://apps.apple.com/cn/app/id1535766300" }]
   },
   threeb: { kw: "三把扫帚 环球影城" },
   rides: {
-    web: [{ label: "北京環球度假區官網", url: "https://www.universalbeijingresort.com/zh_CN" }],
-    wechat: [{ name: "北京环球度假区", kind: "miniapp", note: "門票・預約・園區地圖" }]
+    app: [{ label: "打開北京環球度假區 App", url: "https://apps.apple.com/cn/app/id1535766300" }]
   },
   quanjude: { kw: "全聚德 环球城市大道" },
 
