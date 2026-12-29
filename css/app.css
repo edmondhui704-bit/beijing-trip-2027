@@ -578,7 +578,22 @@ button.tl-row-btn:active { background: #FAF6F0; border-radius: 12px; }
   gap: 1px;
 }
 .tl-row-title { font-size: 14.5px; font-weight: 600; line-height: 1.42; }
+.tl-row-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; margin-top: 1px; }
 .tl-row-place { font-size: 12px; color: var(--muted); }
+.tl-row-note {
+  display: inline-block;
+  max-width: 150px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #FBEEDA;
+  color: #8A4B12;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .tl-row-st {
   flex: none;
   font-size: 11px;
@@ -801,8 +816,49 @@ button.tl-row-btn:active { background: #FAF6F0; border-radius: 12px; }
 .exp-label-split { margin-top: 6px; }
 .split-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.exp-label-note { margin-top: 2px; }
+.exp-note-row {
+  background: #FAF6F0;
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
+  padding: 2px 12px;
+  margin-bottom: 12px;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.exp-note-row:focus-within { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(176, 58, 46, .10); }
+.exp-note-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  outline: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 10px 0;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 0;
+}
+.exp-note-input::placeholder { color: #C4BBAE; font-weight: 500; }
+.tl-exp-note {
+  font-style: normal;
+  display: inline-block;
+  margin-left: 7px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #FBEEDA;
+  color: #8A4B12;
+  font-size: 11.5px;
+  font-weight: 700;
+  vertical-align: 1px;
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .split-chip {
   height: 38px;
