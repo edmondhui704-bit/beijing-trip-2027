@@ -220,13 +220,15 @@
   // ------------------------------------------------------------------
   var SPLITS = {
     all3:      { label: '三人平分', hint: '3 人平分，琪、楹各還 1/3 給銘' },
-    ming_qi:   { label: '銘＋琪',   hint: '只有銘、琪 2 人平分（楹不用付）' },
-    ming_ying: { label: '銘＋楹',   hint: '只有銘、楹 2 人平分（琪不用付）' },
-    qi:        { label: '只幫琪付', hint: '全額算琪的，琪要還全額給銘' },
-    ying:      { label: '只幫楹付', hint: '全額算楹的，楹要還全額給銘' },
-    ming:      { label: '銘自己',   hint: '銘自己的花費，不用還' }
+    qi:        { label: '銘代琪付', hint: '銘先幫琪墊付，琪要還全額給銘' },
+    ying:      { label: '銘代楹付', hint: '銘先幫楹墊付，楹要還全額給銘' },
+    qiying:    { label: '琪楹平分', hint: '琪、楹 2 人平分（銘唔使俾），各還一半給銘' },
+    // 以下係舊版選項，只為讀取／顯示舊紀錄保留，唔會再喺選單出現
+    ming_qi:   { label: '銘＋琪', hint: '' },
+    ming_ying: { label: '銘＋楹', hint: '' },
+    ming:      { label: '銘自己', hint: '' }
   };
-  var SPLIT_ORDER = ['all3', 'ming_qi', 'ming_ying', 'qi', 'ying', 'ming'];
+  var SPLIT_ORDER = ['all3', 'qi', 'ying', 'qiying'];
 
   // ------------------------------------------------------------------
   // State
@@ -636,15 +638,21 @@
         if (now.min >= e) { st = '已過'; stCls = 'past'; }
         else if (now.min >= s) { st = '現在'; stCls = 'now'; }
       }
+      var recNote = expRecord(it.id);
       var inner = '<span class="tl-row-time">' + esc(it.time) + '</span>' +
         '<span class="tl-row-dot" style="--c:' + cat.color + '"></span>' +
         '<span class="tl-row-main"><span class="tl-row-title">' + esc(it.title) + '</span>' +
-        (poi ? '<span class="tl-row-place">' + esc(poi.short || poi.name) + '</span>' : '') + '</span>';
+        ((poi || (recNote && recNote.note))
+          ? '<span class="tl-row-meta">' +
+            (poi ? '<span class="tl-row-place">' + esc(poi.short || poi.name) + '</span>' : '') +
+            ((recNote && recNote.note) ? '<span class="tl-row-note">' + esc(recNote.note) + '</span>' : '') +
+            '</span>'
+          : '') + '</span>';
       var hit = poi
         ? '<button type="button" class="tl-row-btn" data-act="open-poi" data-poi="' + it.poi + '" data-day="' + day.date + '">' + inner + '</button>'
         : '<div class="tl-row-btn">' + inner + '</div>';
       var expBtn = isOwner()
-        ? '<button type="button" class="exp-mini' + (amt > 0 ? ' has' : '') + '" data-act="edit-exp" data-item="' + it.id + '" aria-label="記錄使費：' + esc(it.title) + '">' + (amt > 0 ? '¥' + moneyShort(amt) : '＋¥') + '</button>'
+        ? '<button type="button" class="exp-mini' + (amt > 0 ? ' has' : '') + '" data-act="edit-exp" data-item="' + it.id + '" aria-label="記錄使費：' + esc(it.title) + '" title="' + esc(it.title + (recNote && recNote.note ? '｜' + recNote.note : '')) + '">' + (amt > 0 ? '¥' + moneyShort(amt) : '＋¥') + '</button>'
         : '';
       rows += '<div class="tl-row ' + stCls + '">' + hit +
         (st ? '<span class="tl-row-st ' + stCls + '">' + st + '</span>' : '') + expBtn +
@@ -762,7 +770,7 @@
               '<button type="button" class="btn btn-small btn-primary" data-act="nav" data-poi="' + it.poi + '" data-day="' + day.date + '">' + IC.nav + '導航</button>' +
             '</div>' : '') +
           '<div class="tl-exp">' +
-            '<span class="tl-exp-title">使費（人民幣 ¥）</span>' +
+            '<span class="tl-exp-title">使費（人民幣 ¥）' + ((rec && rec.note) ? '<em class="tl-exp-note">' + esc(rec.note) + '</em>' : '') + '</span>' +
             (isOwner()
               ? '<button type="button" class="exp-btn' + (rec ? ' has' : '') + '" data-act="edit-exp" data-item="' + it.id + '" title="點擊修改使費">' +
                 (rec ? '¥' + money(amt) + ' · ' + SPLITS[rec.split].label : '＋ 記錄使費') + '</button>'
@@ -1413,8 +1421,14 @@
     if (raw && typeof raw === 'object') {
       Object.keys(raw).forEach(function (k) {
         var v = raw[k];
-        if (typeof v === 'number' && v > 0) out[k] = { amount: Math.round(v * 100) / 100, split: 'all3' };
-        else if (v && typeof v.amount === 'number' && v.amount > 0) out[k] = { amount: Math.round(v.amount * 100) / 100, split: SPLITS[v.split] ? v.split : 'all3' };
+        if (typeof v === 'number' && v > 0) out[k] = { amount: Math.round(v * 100) / 100, split: 'all3', note: '' };
+        else if (v && typeof v.amount === 'number' && v.amount > 0) {
+          out[k] = {
+            amount: Math.round(v.amount * 100) / 100,
+            split: SPLITS[v.split] ? v.split : 'all3',
+            note: (typeof v.note === 'string') ? v.note.slice(0, 30) : ''
+          };
+        }
       });
     }
     return out;
@@ -1455,7 +1469,7 @@
   }
 
   /* ---- 分享檢閱連結：把使費壓成很短的字串放在網址 #view= 裡（唔使後端，對方一定睇到同一份） ---- */
-  var SPLIT_CODES = ['all3', 'ming_qi', 'ming_ying', 'qi', 'ying', 'ming'];
+  var SPLIT_CODES = ['all3', 'ming_qi', 'ming_ying', 'qi', 'ying', 'ming', 'qiying'];
   function encodeExpensesPayload() {
     var parts = [];
     DAYS.forEach(function (d) {
@@ -1463,7 +1477,8 @@
         var r = expRecord(it.id);
         if (!r) return;
         var idx = SPLIT_CODES.indexOf(r.split);
-        parts.push(it.id + '~' + Math.round(r.amount * 100) + '~' + (idx < 0 ? 0 : idx));
+        var note = r.note ? ('~' + encodeURIComponent(r.note).replace(/~/g, '%7E')) : '';
+        parts.push(it.id + '~' + Math.round(r.amount * 100) + '~' + (idx < 0 ? 0 : idx) + note);
       });
     });
     var raw = '1.' + Date.now() + '.' + parts.join('_');
@@ -1479,10 +1494,12 @@
       var out = {};
       (m[2] ? m[2].split('_') : []).forEach(function (p) {
         var a = p.split('~');
-        if (a.length !== 3) return;
+        if (a.length < 3) return;
         var id = a[0], cents = parseInt(a[1], 10), sp = SPLIT_CODES[parseInt(a[2], 10) || 0];
         if (!id || !(cents > 0) || !SPLITS[sp] || !findItem(id)) return;
-        out[id] = { amount: cents / 100, split: sp };
+        var note = '';
+        if (a.length > 3) { try { note = decodeURIComponent(a.slice(3).join('~')).slice(0, 30); } catch (e) { note = ''; } }
+        out[id] = { amount: cents / 100, split: sp, note: note };
       });
       return { ts: Number(m[1]) || 0, expenses: out };
     } catch (e) { return null; }
@@ -1535,22 +1552,27 @@
   }
   function expRecord(itemId) {
     var v = state.expenses[itemId];
-    if (typeof v === 'number' && v > 0) return { amount: v, split: 'all3' };
-    if (v && typeof v.amount === 'number' && v.amount > 0) return { amount: v.amount, split: SPLITS[v.split] ? v.split : 'all3' };
+    if (typeof v === 'number' && v > 0) return { amount: v, split: 'all3', note: '' };
+    if (v && typeof v.amount === 'number' && v.amount > 0) {
+      return { amount: v.amount, split: SPLITS[v.split] ? v.split : 'all3', note: (typeof v.note === 'string') ? v.note : '' };
+    }
     return null;
   }
   function expOf(itemId) {
     var r = expRecord(itemId);
     return r ? r.amount : 0;
   }
-  /* 一筆錢按分攤方式算出琪、楹各要還銘多少（以「分」計算，避免浮點誤差） */
+  /* 一筆錢按分攤方式算出琪、楹各要還銘多少（以「分」計算，避免浮點誤差）
+   * 三人平分：各 1/3；銘代琪付：琪全額；銘代楹付：楹全額；琪楹平分：琪、楹各 1/2（銘 0） */
   function splitCents(amountCents, split) {
     if (split === 'all3') return { qi: Math.round(amountCents / 3), ying: Math.round(amountCents / 3) };
-    if (split === 'ming_qi') return { qi: Math.round(amountCents / 2), ying: 0 };
-    if (split === 'ming_ying') return { qi: 0, ying: Math.round(amountCents / 2) };
     if (split === 'qi') return { qi: amountCents, ying: 0 };
     if (split === 'ying') return { qi: 0, ying: amountCents };
-    return { qi: 0, ying: 0 }; // 銘自己
+    if (split === 'qiying') { var q = Math.floor(amountCents / 2); return { qi: q, ying: amountCents - q }; }
+    // 舊版選項（舊紀錄）
+    if (split === 'ming_qi') return { qi: Math.round(amountCents / 2), ying: 0 };
+    if (split === 'ming_ying') return { qi: 0, ying: Math.round(amountCents / 2) };
+    return { qi: 0, ying: 0 };
   }
   /* 全行程結算：總使費、琪應還銘、楹應還銘、銘自己 */
   function settlement() {
@@ -1654,6 +1676,8 @@
     var rec = expRecord(itemId);
     var cur = rec ? rec.amount : 0;
     var split = rec ? rec.split : 'all3';
+    if (SPLIT_ORDER.indexOf(split) < 0) split = 'all3'; // 舊版分攤方式 → 預設帶入三人平分
+    var noteVal = (rec && rec.note) ? rec.note : '';
     var cat = CATS[itemCat(found.it)] || CATS.attraction;
     var chips = SPLIT_ORDER.map(function (k) {
       return '<button type="button" class="split-chip' + (k === split ? ' active' : '') + '" data-split="' + k + '">' + SPLITS[k].label + '</button>';
@@ -1666,7 +1690,9 @@
       '<div class="exp-input-row"><span class="exp-cur">¥</span>' +
         '<input id="exp-input" class="exp-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="0.00" value="' + (cur > 0 ? cur.toFixed(2) : '') + '"></div>' +
       '<div class="exp-err" id="exp-err"></div>' +
-      '<div class="exp-label exp-label-split">誰要分攤這筆錢？（錢由銘先付）</div>' +
+      '<label class="exp-label exp-label-note" for="exp-note-input">項目／備註（選填）</label>' +
+      '<div class="exp-note-row"><input id="exp-note-input" class="exp-note-input" type="text" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="例如：晚餐、車費、門票費、酒店" value="' + esc(noteVal) + '"></div>' +
+      '<div class="exp-label exp-label-split">呢筆錢點分？（錢由銘先付）</div>' +
       '<div class="split-grid" role="group" aria-label="分攤方式">' + chips + '</div>' +
       '<div class="split-preview" id="split-preview">' + splitPreviewHtml(cur > 0 ? cur.toFixed(2) : '', split) + '</div>' +
       '<div class="exp-actions">' +
@@ -1674,7 +1700,7 @@
         '<button type="button" class="btn btn-ghost exp-cancel" data-exp="cancel">取消</button>' +
         '<button type="button" class="btn btn-primary exp-save" data-exp="save">儲存</button>' +
       '</div>' +
-      '<div class="exp-note">每項活動記一個總額（人民幣）＋分攤方式：三人平分、只幫琪／楹付…；App 會自動計「琪／楹 最後要還銘多少」。金額只存在這支手機裡。</div>';
+      '<div class="exp-note">每項活動記一個總額（人民幣）＋分攤方式（三人平分／銘代琪付／銘代楹付／琪楹平分），可加文字備註（晚餐、車費、門票費…）。App 會自動計「琪／楹 最後要還銘多少」；金額只存在這支手機裡。</div>';
 
     $$('.exp-mini.active, .exp-btn.active').forEach(function (b) { b.classList.remove('active'); });
     $$('[data-act="edit-exp"][data-item="' + itemId + '"]').forEach(function (b) { b.classList.add('active'); });
@@ -1724,14 +1750,16 @@
     if (val > 9999999) { expError('金額太大了'); return; }
     var actSplit = $('#exp-body [data-split].active');
     var split = (actSplit && SPLITS[actSplit.dataset.split]) ? actSplit.dataset.split : 'all3';
-    state.expenses[expItemId] = { amount: val, split: split };
+    var noteEl = $('#exp-note-input');
+    var note = noteEl ? String(noteEl.value || '').trim().slice(0, 30) : '';
+    state.expenses[expItemId] = { amount: val, split: split, note: note };
     saveJSON(EXP_KEY, state.expenses);
     closeExpSheet();
     var sh = splitCents(Math.round(val * 100), split);
     var tail = sh.qi + sh.ying > 0
       ? '（' + (sh.qi > 0 ? '琪還 ¥' + money(sh.qi / 100) : '') + (sh.qi > 0 && sh.ying > 0 ? '、' : '') + (sh.ying > 0 ? '楹還 ¥' + money(sh.ying / 100) : '') + '）'
       : '（' + SPLITS[split].label + '）';
-    showToast('已記錄 ¥' + money(val) + tail, 2400);
+    showToast('已記錄' + (note ? '「' + note + '」' : '') + ' ¥' + money(val) + tail, 2400);
     renderToday();
     renderPlan();
   }
