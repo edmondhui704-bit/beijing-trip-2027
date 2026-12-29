@@ -1,7 +1,9 @@
 # 北京行程 2027 — iPhone 旅遊 App（PWA）
 
-> **永久網址：<https://beijing-trip-2027.surge.sh>**
-> （Surge 免費帳戶 edmondhui704@icloud.com；日後更新版本：用 Surge CLI `surge <呢個資料夾> beijing-trip-2027.surge.sh` 重新上傳，並把 `sw.js` 的 `VERSION` 加一。）
+> **永久網址（主要・GitHub Pages）：<https://edmondhui704-bit.github.io/beijing-trip-2027/>**
+> （GitHub repo：`edmondhui704-bit/beijing-trip-2027`（main 分支根目錄，Pages legacy build）。日後更新版本：把改動檔案上傳到 repo 並把 `sw.js` 的 `VERSION` 加一；不要放 `CNAME` 檔案落 repo 根目錄，否則 Pages 會當成自訂網域。）
+>
+> 備用網址（海外／Surge，內地網絡通常連唔到）：<https://beijing-trip-2027.surge.sh>
 
 2027/1/4 – 1/11 北京行程的個人小 App，介面為手機直向、繁體中文。
 用 iPhone 的 **Safari 開啟 → 分享 → 加入主畫面** 後，就會像一般 App 一樣出現在桌面、全螢幕開啟，而且**離線也能用**。
