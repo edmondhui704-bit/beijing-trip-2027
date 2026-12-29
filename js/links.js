@@ -1,18 +1,18 @@
 /* =====================================================================
  * 北京行程 2027 — 各景點／餐廳的相關連結
  * ---------------------------------------------------------------------
- * 每個地點（poi id）可以設定：
- *   kw      搜尋關鍵字（簡體，用於大眾點評／美團搜尋；北京城市代號 = 2）
- *   app     [{ label, url }] 打開手機 App（url = App Store 連結；iOS 用 itms-apps:// 開）
+ * 每個地點（poi id）可以設置：
+ *   kw      搜索關鍵字（簡體，用於大眾點評／美團搜索；北京城市代號 = 2）
+ *   app     [{ label, url }] 打開手機 App（url = App Store 鏈接；iOS 用 itms-apps:// 開）
  *   web     [{ label, url }] 官方網站
  *   wechat  [{ name, kind: 'miniapp' | 'account', note }]
- *           微信小程式／公眾號：按一下會複製 name 並打開微信，
- *           喺微信「搜一搜」貼上就搵到（微信唔開放由網頁直接跳入小程式，
- *           除非小程式官方自己提供咗 wxaurl 連結）。
+ *           微信小程序／公眾號：點一下會複製 name 並打開微信，
+ *           在微信「搜一搜」貼上就能找到（微信不開放由網頁直接跳轉到小程序，
+ *           除非小程序官方自己提供了 wxaurl 鏈接）。
  *
  * 大眾點評：https://m.dianping.com/search/keyword/2/0_<關鍵字>
  * 美團    ：https://i.meituan.com/s/<關鍵字>
- * 兩者都係手機版網頁；iPhone 裝咗 App 嘅話，通常會經 Universal Link 自動跳入 App。
+ * 兩者都是手機版網頁；iPhone 安裝了 App 的話，通常會經 Universal Link 自動跳轉到 App。
  * ===================================================================== */
 window.TRIP_LINKS = {
   /* ---------- 住宿 ---------- */
@@ -41,7 +41,7 @@ window.TRIP_LINKS = {
   gongwangfu: {
     kw: "恭王府",
     web: [{ label: "恭王府博物館官網", url: "https://www.pgm.org.cn/" }],
-    wechat: [{ name: "恭王府博物馆", kind: "account", note: "官方公眾號（預約・資訊）" }]
+    wechat: [{ name: "恭王府博物馆", kind: "account", note: "官方公眾號（預約・信息）" }]
   },
   houhai: { kw: "后海酒吧街" },
 
@@ -66,7 +66,7 @@ window.TRIP_LINKS = {
   qianmen: { kw: "前门大街" },
   siji: { kw: "四季民福 前门店" },
 
-  /* ---------- 1/7 環球影城（只保留「打開北京環球度假區 App」；官網／微信小程式已移除） ---------- */
+  /* ---------- 1/7 環球影城（只保留「打開北京環球度假區 App」；官網／微信小程序已移除） ---------- */
   universal: {
     kw: "北京环球影城",
     app: [{ label: "打開北京環球度假區 App", url: "https://apps.apple.com/cn/app/id1535766300" }]
