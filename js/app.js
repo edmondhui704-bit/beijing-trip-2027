@@ -1071,6 +1071,9 @@
     var info = db[poiId];
     if (!info) return [];
     var out = [];
+    (info.app || []).forEach(function (a) {
+      out.push({ type: 'app', label: a.label || '打開 App', url: a.url });
+    });
     (info.web || []).forEach(function (w) {
       out.push({ type: 'web', label: w.label || '官方網站', url: w.url });
     });
@@ -1091,6 +1094,14 @@
 
   function openPoiLink(d) {
     var type = d.link;
+    if (type === 'app') {
+      // 打開手機 App：iOS 用 itms-apps:// 直接開 App Store 頁（已安裝會顯示「開啟」）；失敗退回 https
+      var appUrl = d.url || '';
+      if (!appUrl) return;
+      if (isIOS()) tryOpenApp(['itms-apps://' + appUrl.replace(/^https?:\/\//, '')], appUrl);
+      else openExternal(appUrl);
+      return;
+    }
     if (type === 'wechat') {
       var kw = d.kw || '';
       var isMP = d.kind !== 'account';
@@ -1217,6 +1228,10 @@
         if (l.type === 'wechat') {
           return '<button type="button" class="link-pill" data-link="wechat" data-kw="' + esc(l.kw) + '" data-kind="' + esc(l.kind || 'miniapp') + '" data-note="' + esc(l.note || '') + '">' +
             '<i class="link-badge wx">微</i><span class="link-text">' + esc(l.label) + '</span></button>';
+        }
+        if (l.type === 'app') {
+          return '<button type="button" class="link-pill link-pill-app" data-link="app" data-url="' + esc(l.url) + '">' +
+            '<i class="link-badge app">開</i><span class="link-text">' + esc(l.label) + '</span></button>';
         }
         var badge = l.type === 'dianping' ? 'dp">評' : (l.type === 'meituan' ? 'mt">團' : 'web">網');
         return '<button type="button" class="link-pill" data-link="' + esc(l.type) + '" data-url="' + esc(l.url) + '">' +
@@ -2424,6 +2439,112 @@
   }
 
   // ------------------------------------------------------------------
+  // 繁體／簡體 一鍵切換（右上角「簡／繁」掣；原文資料保持繁體，用 OpenCC 即時轉簡體）
+  // ------------------------------------------------------------------
+  var LANG_KEY = 'bjtrip.lang.v1';
+  var langConv = null, langApplying = false, langObserver = null;
+  function getLang() {
+    try { return localStorage.getItem(LANG_KEY) === 'zh-Hans' ? 'zh-Hans' : 'zh-Hant'; } catch (e) { return 'zh-Hant'; }
+  }
+  function t2s(str) {
+    if (!langConv || !str) return str;
+    try { return langConv(str); } catch (e) { return str; }
+  }
+  function ensureLangConv() {
+    if (langConv) return true;
+    if (window.OpenCC && typeof window.OpenCC.Converter === 'function') {
+      try { langConv = window.OpenCC.Converter({ from: 'hk', to: 'cn' }); } catch (e) { langConv = null; }
+    }
+    return !!langConv;
+  }
+  function convAttrs(el) {
+    if (!el || el.nodeType !== 1 || !el.getAttribute) return;
+    var attrs = ['title', 'placeholder', 'aria-label'];
+    for (var i = 0; i < attrs.length; i++) {
+      if (el.hasAttribute(attrs[i])) {
+        var v = el.getAttribute(attrs[i]);
+        var nv = t2s(v);
+        if (nv !== v) el.setAttribute(attrs[i], nv);
+      }
+    }
+  }
+  function convSubtree(root) {
+    if (!root) return;
+    if (root.nodeType === 3) {
+      var p = root.parentNode;
+      if (p && p.nodeType === 1 && p.closest && p.closest('[data-no-i18n]')) return;
+      var nv0 = t2s(root.data);
+      if (nv0 !== root.data) root.data = nv0;
+      return;
+    }
+    if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+    if (root.nodeType === 1) {
+      if (!(root.closest && root.closest('[data-no-i18n]'))) convAttrs(root);
+      var list = root.querySelectorAll ? root.querySelectorAll('[title],[placeholder],[aria-label]') : [];
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (el.closest && el.closest('[data-no-i18n]')) continue;
+        convAttrs(el);
+      }
+    }
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        var p = n.parentNode;
+        if (p && p.nodeType === 1 && p.closest && p.closest('[data-no-i18n]')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var nodes = [], n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    for (var j = 0; j < nodes.length; j++) {
+      var t = nodes[j];
+      var v = t2s(t.data);
+      if (v !== t.data) t.data = v;
+    }
+  }
+  function onLangMutations(muts) {
+    if (langApplying) return;
+    langApplying = true;
+    try {
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'characterData') convSubtree(m.target);
+        else if (m.type === 'childList') {
+          for (var j = 0; j < m.addedNodes.length; j++) {
+            var nd = m.addedNodes[j];
+            if (nd.nodeType === 3 || nd.nodeType === 1) convSubtree(nd);
+          }
+        }
+      }
+    } finally { langApplying = false; }
+  }
+  function applyLangButton() {
+    var b = $('#lang-btn');
+    if (!b) return;
+    var hans = getLang() === 'zh-Hans';
+    b.textContent = hans ? '繁' : '簡';
+    b.setAttribute('title', hans ? '切換回繁體字' : '切換成簡體字');
+    b.setAttribute('aria-label', hans ? '切換回繁體字' : '切換成簡體字');
+  }
+  function initLang() {
+    applyLangButton();
+    if (getLang() === 'zh-Hans' && ensureLangConv()) {
+      convSubtree($('#app'));
+      if (document.title) document.title = t2s(document.title);
+      if (langObserver) langObserver.disconnect();
+      var appEl = $('#app');
+      if (window.MutationObserver && appEl) {
+        langObserver = new MutationObserver(onLangMutations);
+        langObserver.observe(appEl, { childList: true, subtree: true, characterData: true });
+      }
+    }
+  }
+  function toggleLang() {
+    try { localStorage.setItem(LANG_KEY, getLang() === 'zh-Hans' ? 'zh-Hant' : 'zh-Hans'); } catch (e) { /* ignore */ }
+    location.reload();
+  }
+
+  // ------------------------------------------------------------------
   // 啟動
   // ------------------------------------------------------------------
   function init() {
@@ -2447,6 +2568,9 @@
     tick();               // 時鐘 + 首次渲染 今日／行程
     setTimeout(updateOfflineCard, 800);
     switchTab(qs.get('tab') || 'today');
+    var langBtn = $('#lang-btn');
+    if (langBtn) langBtn.addEventListener('click', toggleLang);
+    initLang();
     // 已經授權過定位就自動開始
     if (mockPos) {
       startGeo();
@@ -2483,7 +2607,8 @@
     encodeExpensesPayload: encodeExpensesPayload, decodeExpensesPayload: decodeExpensesPayload,
     buildViewLink: buildViewLink, enterOwnerMode: enterOwnerMode, isOwner: isOwner,
     poiLinks: poiLinks, openNearSheet: openNearSheet, nearInfoFor: nearInfoFor, amapNearUrl: amapNearUrl,
-    buildOfflineTileList: buildOfflineTileList, preloadOfflineMap: preloadOfflineMap, updateOfflineCard: updateOfflineCard
+    buildOfflineTileList: buildOfflineTileList, preloadOfflineMap: preloadOfflineMap, updateOfflineCard: updateOfflineCard,
+    t2s: t2s, getLang: getLang
   };
 
   function selfTest() {
