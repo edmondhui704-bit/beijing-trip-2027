@@ -262,6 +262,8 @@
     flightSel: null,
     flightGates: loadJSON('bjtrip.flightgates.v1', {}),
     luggage: loadJSON('bjtrip.luggage.v1', {}),
+    luggageFriend: loadJSON('bjtrip.luggagefriends.v1', {}),
+    bagList: 'self',
     geo: { status: 'idle', lat: null, lng: null, acc: null, ts: 0, err: null, watchId: null },
     phaseSig: '',
     hintShown: false
@@ -370,7 +372,7 @@
     if (!el) return;
     var now = beijingNow();
     var tp = tripPhase(now);
-    var html = installHintHtml() + viewBannerHtml() + renderFlightCard() + renderLuggageButton();
+    var html = installHintHtml() + viewBannerHtml() + renderFlightCard() + renderLuggageButton('self') + renderLuggageButton('friend');
 
     if (tp.phase === 'before') {
       html += '<div class="card hero hero-count">' +
@@ -2028,9 +2030,9 @@
     else if (act === 'offline-check') { updateOfflineCard(); showToast('已重新檢查離線緩存', 1500); }
     else if (act === 'flt-tab') { state.flightSel = el.dataset.flt; rerenderFlightCard(); }
     else if (act === 'flt-gate') { editFlightGate(el.dataset.flt); }
-    else if (act === 'bag-open') { openBagSheet(); }
-    else if (act === 'bag-toggle') { toggleBagItem(el.dataset.bag); }
-    else if (act === 'bag-reset') { resetBag(); }
+    else if (act === 'bag-open') { openBagSheet(el.dataset.bagList); }
+    else if (act === 'bag-toggle') { toggleBagItem(el.dataset.bagList, el.dataset.bag); }
+    else if (act === 'bag-reset') { resetBag(el.dataset.bagList); }
     else if (act === 'wx-refresh') { fetchCma(true); fetchWeather(true); }
     else if (act === 'dismiss-install') {
       installHintDismissed = true;
@@ -2724,41 +2726,74 @@
   // ------------------------------------------------------------------
   // 要帶的行李：第一頁按鈕 + 底部清單面板（勾選存在 localStorage）
   // ------------------------------------------------------------------
-  var LUG_KEY = 'bjtrip.luggage.v1';
+  var LUG_KEYS = { self: 'bjtrip.luggage.v1', friend: 'bjtrip.luggagefriends.v1' };
   var bagCloseTimer = null;
-  function luggageData() { return window.TRIP_LUGGAGE || { categories: [] }; }
-  function luggageStats() {
-    var total = 0, done = 0;
-    luggageData().categories.forEach(function (c) {
-      (c.items || []).forEach(function (it) { total++; if (state.luggage[it.id]) done++; });
+  function bagWhich(which) { return which === 'friend' ? 'friend' : 'self'; }
+  function bagState(which) { return bagWhich(which) === 'friend' ? state.luggageFriend : state.luggage; }
+  function bagListData(which) {
+    which = bagWhich(which);
+    var d = window.TRIP_LUGGAGE || {};
+    if (which === 'friend') {
+      var f = d.friend || {};
+      return {
+        which: 'friend',
+        entryTitle: f.entryTitle || '女性朋友行李清單',
+        kicker: f.kicker || '琪、楹各自準備',
+        title: f.title || '女性朋友行李清單',
+        note: f.note || '',
+        categories: f.categories || [],
+        cls: ' friend',
+        icon: '👩'
+      };
+    }
+    return {
+      which: 'self',
+      entryTitle: '要帶的行李',
+      kicker: '出發前收拾行李',
+      title: '要帶的行李',
+      note: '',
+      categories: d.categories || [],
+      cls: '',
+      icon: '🧳'
+    };
+  }
+  function luggageStats(which) {
+    which = bagWhich(which);
+    var st = bagState(which), total = 0, done = 0;
+    bagListData(which).categories.forEach(function (c) {
+      (c.items || []).forEach(function (it) { total++; if (st[it.id]) done++; });
     });
     return { total: total, done: done };
   }
-  function renderLuggageButton() {
-    var s = luggageStats();
+  function renderLuggageButton(which) {
+    which = bagWhich(which);
+    var data = bagListData(which);
+    var s = luggageStats(which);
     if (!s.total) return '';
     var allDone = s.done >= s.total;
-    return '<button type="button" class="luggage-entry' + (allDone ? ' done' : '') + '" id="luggage-entry" data-act="bag-open" aria-label="打開要帶的行李清單">' +
-      '<span class="luggage-ic" aria-hidden="true">🧳</span>' +
-      '<span class="luggage-txt"><b>要帶的行李</b><small>' + (allDone ? '全部 ' + s.total + ' 項已準備 ✓' : '已準備 ' + s.done + '／' + s.total + ' 項・點擊查看清單') + '</small></span>' +
+    return '<button type="button" class="luggage-entry' + data.cls + (allDone ? ' done' : '') + '" id="luggage-entry-' + which + '" data-act="bag-open" data-bag-list="' + which + '" aria-label="打開' + esc(data.title) + '">' +
+      '<span class="luggage-ic" aria-hidden="true">' + data.icon + '</span>' +
+      '<span class="luggage-txt"><b>' + esc(data.entryTitle) + '</b><small>' + (allDone ? '全部 ' + s.total + ' 項已準備 ✓' : '已準備 ' + s.done + '／' + s.total + ' 項・點擊查看清單') + '</small></span>' +
       '<span class="luggage-count">' + s.done + '<small>/' + s.total + '</small></span>' +
       '<span class="luggage-arrow" aria-hidden="true">›</span>' +
       '</button>';
   }
-  function refreshLuggageButton() {
-    var b = $('#luggage-entry');
-    if (b) b.outerHTML = renderLuggageButton();
+  function refreshLuggageButton(which) {
+    which = bagWhich(which);
+    var b = $('#luggage-entry-' + which);
+    if (b) b.outerHTML = renderLuggageButton(which);
   }
-  function renderBagSheet() {
-    var data = luggageData();
-    var s = luggageStats();
+  function renderBagSheet(which) {
+    which = bagWhich(which);
+    var data = bagListData(which), st = bagState(which);
+    var s = luggageStats(which);
     var pct = s.total ? Math.round(s.done / s.total * 100) : 0;
     var cats = data.categories.map(function (cat, idx) {
       var items = cat.items || [];
-      var cdone = items.filter(function (it) { return !!state.luggage[it.id]; }).length;
+      var cdone = items.filter(function (it) { return !!st[it.id]; }).length;
       var rows = items.map(function (it) {
-        var on = !!state.luggage[it.id];
-        return '<button type="button" class="bag-item' + (on ? ' on' : '') + '" data-act="bag-toggle" data-bag="' + esc(it.id) + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '">' +
+        var on = !!st[it.id];
+        return '<button type="button" class="bag-item' + (on ? ' on' : '') + '" data-act="bag-toggle" data-bag-list="' + which + '" data-bag="' + esc(it.id) + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '">' +
           '<span class="bag-check" aria-hidden="true">' + (on ? '✓' : '') + '</span>' +
           '<span class="bag-text">' + esc(it.text) + '</span></button>';
       }).join('');
@@ -2768,27 +2803,34 @@
         '<div class="bag-items">' + rows + '</div></section>';
     }).join('');
     $('#bag-body').innerHTML =
-      '<div class="bag-top">' +
-        '<div class="bag-head"><div><div class="bag-kicker">出發前收拾行李</div><h2 class="bag-title">要帶的行李</h2></div>' +
+      '<div class="bag-top' + data.cls + '">' +
+        '<div class="bag-head"><div><div class="bag-kicker">' + esc(data.kicker) + '</div><h2 class="bag-title">' + esc(data.title) + '</h2></div>' +
           '<button type="button" class="sheet-x" data-bag-close="1" aria-label="關閉">✕</button></div>' +
+        (data.note ? '<div class="bag-friend-note">' + esc(data.note) + '</div>' : '') +
         '<div class="bag-summary"><div class="bag-sum-bar"><i id="bag-sum-fill" style="width:' + pct + '%"></i></div>' +
           '<div class="bag-sum-row"><span id="bag-sum-text">已準備 ' + s.done + '／' + s.total + ' 項</span>' +
-            '<button type="button" class="bag-reset" data-act="bag-reset">全部取消</button></div></div>' +
+            '<button type="button" class="bag-reset" data-act="bag-reset" data-bag-list="' + which + '">全部取消</button></div></div>' +
       '</div>' +
       '<div class="bag-list">' + cats + '</div>' +
       '<div class="bag-foot">點一下項目即可勾選／取消；進度會自動保存在這台手機，離線也看得到。</div>';
   }
-  function openBagSheet() {
-    renderBagSheet();
+  function openBagSheet(which) {
+    which = bagWhich(which);
+    state.bagList = which;
+    renderBagSheet(which);
     var wrap = $('#bag-wrap');
     if (!wrap) return;
+    var panel = $('#bag-sheet');
+    if (panel) {
+      panel.classList.toggle('bag-friend', which === 'friend');
+      panel.setAttribute('aria-label', bagListData(which).title);
+    }
     clearTimeout(bagCloseTimer);
     wrap.classList.remove('sheet-hidden');
     wrap.setAttribute('aria-hidden', 'false');
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { wrap.classList.add('sheet-open'); });
     });
-    var panel = $('#bag-sheet');
     if (panel) panel.scrollTop = 0;
   }
   function closeBagSheet() {
@@ -2799,11 +2841,13 @@
     clearTimeout(bagCloseTimer);
     bagCloseTimer = setTimeout(function () { wrap.classList.add('sheet-hidden'); }, 300);
   }
-  function toggleBagItem(id) {
+  function toggleBagItem(which, id) {
+    which = bagWhich(which);
     if (!id) return;
-    var on = !state.luggage[id];
-    if (on) state.luggage[id] = true; else delete state.luggage[id];
-    saveJSON(LUG_KEY, state.luggage);
+    var st = bagState(which);
+    var on = !st[id];
+    if (on) st[id] = true; else delete st[id];
+    saveJSON(LUG_KEYS[which], st);
     var btn = $('#bag-body [data-bag="' + id + '"]');
     if (btn) {
       btn.classList.toggle('on', on);
@@ -2812,10 +2856,10 @@
       if (chk) chk.textContent = on ? '✓' : '';
     }
     var cat = null;
-    luggageData().categories.forEach(function (c) {
+    bagListData(which).categories.forEach(function (c) {
       (c.items || []).forEach(function (it) { if (it.id === id) cat = c; });
     });
-    var s = luggageStats();
+    var s = luggageStats(which);
     var pct = s.total ? Math.round(s.done / s.total * 100) : 0;
     var fill = $('#bag-sum-fill');
     if (fill) fill.style.width = pct + '%';
@@ -2824,20 +2868,21 @@
     if (cat) {
       var cc = document.querySelector('#bag-body [data-bag-cat="' + cat.id + '"]');
       if (cc) {
-        var n = (cat.items || []).filter(function (it) { return !!state.luggage[it.id]; }).length;
+        var n = (cat.items || []).filter(function (it) { return !!st[it.id]; }).length;
         cc.textContent = n + '/' + (cat.items || []).length;
       }
     }
-    refreshLuggageButton();
+    refreshLuggageButton(which);
   }
-  function resetBag() {
-    var s = luggageStats();
+  function resetBag(which) {
+    which = bagWhich(which);
+    var s = luggageStats(which);
     if (!s.done) { showToast('目前沒有已勾選的項目', 1500); return; }
     if (!window.confirm('要清除全部行李勾選嗎？')) return;
-    state.luggage = {};
-    saveJSON(LUG_KEY, state.luggage);
-    renderBagSheet();
-    refreshLuggageButton();
+    if (which === 'friend') state.luggageFriend = {}; else state.luggage = {};
+    saveJSON(LUG_KEYS[which], bagState(which));
+    renderBagSheet(which);
+    refreshLuggageButton(which);
     showToast('已清除全部行李勾選', 1600);
   }
 
