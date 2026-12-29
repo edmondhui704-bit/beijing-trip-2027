@@ -45,8 +45,9 @@ window.TRIP_LINKS = {
   },
   houhai: { kw: "后海酒吧街" },
 
-  /* ---------- 1/6 故宮漢服 + 前門夜景 ---------- */
+  /* ---------- 1/6 故宮漢服 + 角樓 + 前門夜景 ---------- */
   wangfujing: { kw: "王府井" },
+  jiaolou: { kw: "故宫角楼" },
   wumen: {
     kw: "故宫博物院",
     web: [{ label: "故宮博物院官網", url: "https://www.dpm.org.cn/" }],
@@ -80,7 +81,7 @@ window.TRIP_LINKS = {
   },
   quanjude: { kw: "全聚德 环球城市大道" },
 
-  /* ---------- 1/8 頤和園 + 五道營 + 國貿 ---------- */
+  /* ---------- 1/8 頤和園 + 圓明園 + 國貿 ---------- */
   yiheyuan: {
     kw: "颐和园",
     wechat: [
@@ -96,6 +97,10 @@ window.TRIP_LINKS = {
   },
   xinjiangongmen: {
     wechat: [{ name: "畅游公园", kind: "miniapp", note: "北京市屬公園購票" }]
+  },
+  yuanmingyuan: {
+    kw: "圆明园",
+    wechat: [{ name: "圆明园遗址公园", kind: "account", note: "官方公眾號（購票・導覽）" }]
   },
   yunhaiyao: { kw: "云海肴 西苑龙湖店" },
   wudaoying: { kw: "五道营胡同" },
@@ -113,7 +118,7 @@ window.TRIP_LINKS = {
   brickyard: { kw: "瓦厂酒店 怀柔" },
   jinsong: { kw: "劲松美食" },
 
-  /* ---------- 1/10 天壇 + 前門 + 楊梅竹斜街 ---------- */
+  /* ---------- 1/10 天壇 + 前門 + 國家博物館 + 天安門廣場 ---------- */
   tiantan: {
     kw: "天坛公园",
     wechat: [
@@ -136,6 +141,11 @@ window.TRIP_LINKS = {
   zhaohengmen: {
     wechat: [{ name: "畅游公园", kind: "miniapp", note: "北京市屬公園購票" }]
   },
+  guobo: {
+    kw: "中国国家博物馆",
+    wechat: [{ name: "中国国家博物馆", kind: "account", note: "官方公眾號（參觀預約）" }]
+  },
+  tiananmen: { kw: "天安门广场" },
   nanmen: { kw: "南门涮肉 天坛店" },
   dashilan: { kw: "大栅栏" },
   yangmeizhu: { kw: "杨梅竹斜街" },
