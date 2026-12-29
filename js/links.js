@@ -35,6 +35,12 @@ window.TRIP_LINKS = {
     kw: "老舍茶馆",
     wechat: [{ name: "老舍茶馆", kind: "account", note: "官方公眾號（相聲場次）" }]
   },
+  gongwangfu: {
+    kw: "恭王府",
+    web: [{ label: "恭王府博物館官網", url: "https://www.pgm.org.cn/" }],
+    wechat: [{ name: "恭王府博物馆", kind: "account", note: "官方公眾號（預約・資訊）" }]
+  },
+  houhai: { kw: "后海酒吧街" },
 
   /* ---------- 1/6 故宮漢服 + 前門夜景 ---------- */
   wangfujing: { kw: "王府井" },
