@@ -257,6 +257,8 @@
     viewMode: hasOwnerFlag() ? 'owner' : 'viewer',
     viewSnapshot: null,
     offline: { loading: false },
+    flightSel: null,
+    flightGates: loadJSON('bjtrip.flightgates.v1', {}),
     geo: { status: 'idle', lat: null, lng: null, acc: null, ts: 0, err: null, watchId: null },
     phaseSig: '',
     hintShown: false
@@ -321,6 +323,7 @@
       }
     }
     updateCountdowns(now, f);
+    updateFlightLive();
     var nl = $('#now-line-time');
     if (nl) nl.textContent = '現在 ' + pad2(now.hh) + ':' + pad2(now.mm);
 
@@ -364,14 +367,14 @@
     if (!el) return;
     var now = beijingNow();
     var tp = tripPhase(now);
-    var html = installHintHtml() + viewBannerHtml();
+    var html = installHintHtml() + viewBannerHtml() + renderFlightCard();
 
     if (tp.phase === 'before') {
       html += '<div class="card hero hero-count">' +
         '<div class="hero-kicker">距離出發還有</div>' +
         '<div class="hero-big"><span>' + tp.days + '</span><small>天</small></div>' +
         '<div class="hero-title">' + esc(TRIP.subtitle) + '</div>' +
-        '<div class="hero-sub">' + fmtDate(TRIP.startDate) + ' 20:00 抵達大興機場<br>' + fmtDate(TRIP.endDate) + ' 20:00 起飛</div>' +
+        '<div class="hero-sub">' + fmtDate(TRIP.startDate) + ' 20:15 抵達北京大興（AQ1001）<br>' + fmtDate(TRIP.endDate) + ' 20:30 大興起飛（CZ3178）→ 23:40 廣州白雲 T2</div>' +
         '<div class="hero-cd" id="hero-cd"></div>' +
         '</div>';
       html += renderWeatherCard();
@@ -1973,6 +1976,8 @@
     else if (act === 'near-open') { openNearSheet(el.dataset.poi); }
     else if (act === 'offline-map') { preloadOfflineMap(); }
     else if (act === 'offline-check') { updateOfflineCard(); showToast('已重新檢查離線快取', 1500); }
+    else if (act === 'flt-tab') { state.flightSel = el.dataset.flt; rerenderFlightCard(); }
+    else if (act === 'flt-gate') { editFlightGate(el.dataset.flt); }
     else if (act === 'wx-refresh') { fetchCma(true); fetchWeather(true); }
     else if (act === 'dismiss-install') {
       installHintDismissed = true;
@@ -2545,6 +2550,122 @@
   }
 
   // ------------------------------------------------------------------
+  // 主頁頂：航班實時卡（去程 AQ1001 / 回程 CZ3178）
+  // 每秒倒數「距登機時間」、登機中／已起飛等狀態；閘口可點擊手動輸入
+  // ------------------------------------------------------------------
+  function flightById(id) { var fl = window.TRIP_FLIGHTS || {}; return fl[id] || null; }
+  function flightTimes(f) {
+    var d = f.date.split('-').map(Number);
+    var dp = f.depTime.split(':').map(Number), ar = f.arrTime.split(':').map(Number);
+    var dep = Date.UTC(d[0], d[1] - 1, d[2], dp[0] - 8, dp[1]);
+    var arr = Date.UTC(d[0], d[1] - 1, d[2], ar[0] - 8, ar[1]);
+    if (arr < dep) arr += 24 * 3600 * 1000;
+    return { dep: dep, arr: arr, board: dep - (f.boardingBefore || 45) * 60000, close: dep - (f.closeBefore || 20) * 60000, checkin: dep - 24 * 3600 * 1000 };
+  }
+  function fmtBjtHM(ms) { var d = new Date(ms + 8 * 3600 * 1000); return pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()); }
+  function fmtFlightDur(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var dd = Math.floor(s / 86400); s -= dd * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60); s -= m * 60;
+    if (dd > 0) return dd + ' 天 ' + h + ' 小時 ' + pad2(m) + ' 分';
+    if (h > 0) return h + ' 小時 ' + pad2(m) + ' 分 ' + pad2(s) + ' 秒';
+    return m + ' 分 ' + pad2(s) + ' 秒';
+  }
+  function defaultFlightId(nowMs) {
+    var fl = window.TRIP_FLIGHTS || {};
+    if (!fl.out && !fl.ret) return null;
+    if (fl.out && nowMs < flightTimes(fl.out).arr + 60 * 60000) return 'out';
+    return fl.ret ? 'ret' : 'out';
+  }
+  function flightStatus(f, nowMs) {
+    var t = flightTimes(f);
+    var depAp = f.dep.airport + (f.dep.terminal ? ' ' + f.dep.terminal : '');
+    var arrAp = f.arr.airport + (f.arr.terminal ? ' ' + f.arr.terminal : '');
+    if (nowMs < t.checkin) {
+      return { phase: 'pre', badge: '未出發', main: '距登機 ' + fmtFlightDur(t.board - nowMs), sub: '起飛 ' + shortDate(f.date) + ' ' + f.depTime + '（' + depAp + '）· 登機 ' + fmtBjtHM(t.board) };
+    }
+    if (nowMs < t.board) {
+      return { phase: 'checkin', badge: '可辦登機', main: '距登機 ' + fmtFlightDur(t.board - nowMs), sub: '可以辦理登機／過安檢 · ' + fmtBjtHM(t.board) + ' 開始登機（' + depAp + '）' };
+    }
+    if (nowMs < t.close) {
+      return { phase: 'board', badge: '登機中', main: '登機中 · 仲有 ' + fmtFlightDur(t.close - nowMs), sub: '登機口 ' + fmtBjtHM(t.close) + ' 關閉 · 請尽快去閘口' };
+    }
+    if (nowMs < t.dep) {
+      return { phase: 'closing', badge: '快關閘', main: '登機口即將關閉 · ' + fmtFlightDur(t.dep - nowMs) + ' 後起飛', sub: '請立即去閘口（' + depAp + '）' };
+    }
+    if (nowMs < t.arr) {
+      return { phase: 'inflight', badge: '已起飛', main: '已起飛 · 預計 ' + f.arrTime + ' 到達', sub: '仲有 ' + fmtFlightDur(t.arr - nowMs) + ' · ' + arrAp };
+    }
+    return { phase: 'landed', badge: '已到達', main: '已到達 ' + arrAp, sub: f.arrTime + ' 到達（' + shortDate(f.date) + '）' };
+  }
+  function renderFlightCard() {
+    var fl = window.TRIP_FLIGHTS || {};
+    var nowMs = Date.now() + nowOffset;
+    if (!state.flightSel) state.flightSel = defaultFlightId(nowMs);
+    var sel = state.flightSel;
+    var f = flightById(sel);
+    if (!f) return '';
+    var t = flightTimes(f);
+    var st = flightStatus(f, nowMs);
+    var gate = state.flightGates[sel] || '';
+    var tabs = ['out', 'ret'].filter(function (k) { return !!fl[k]; }).map(function (k) {
+      return '<button type="button" class="flt-tab' + (k === sel ? ' active' : '') + '" data-act="flt-tab" data-flt="' + k + '">' + esc(fl[k].label) + ' ' + shortDate(fl[k].date) + '</button>';
+    }).join('');
+    var cls = 'card flt-card' + (st.phase === 'board' || st.phase === 'closing' ? ' flt-board' : (st.phase === 'inflight' ? ' flt-air' : ''));
+    return '<div class="' + cls + '" id="flt-card">' +
+      '<div class="flt-head"><div class="flt-tabs">' + tabs + '</div>' +
+        '<span class="flt-badge"><i class="flt-dot"></i><span id="flt-badge-txt">' + esc(st.badge) + '</span></span></div>' +
+      '<div class="flt-route">' +
+        '<div class="flt-end"><b>' + esc(f.depTime) + '</b><span>' + esc(f.dep.airport) + (f.dep.terminal ? ' ' + esc(f.dep.terminal) : '') + '</span></div>' +
+        '<div class="flt-mid"><i class="flt-plane">✈</i><em>' + esc(f.airline) + ' ' + esc(f.flightNo) + '</em><small>' + esc(f.duration) + '</small></div>' +
+        '<div class="flt-end right"><b>' + esc(f.arrTime) + '</b><span>' + esc(f.arr.airport) + (f.arr.terminal ? ' ' + esc(f.arr.terminal) : '') + '</span></div>' +
+      '</div>' +
+      '<div class="flt-date">' + fmtDate(f.date) + ' · ' + esc(f.airline) + ' ' + esc(f.flightNo) + ' · 已出票</div>' +
+      '<div class="flt-live"><div class="flt-main" id="flt-main">' + esc(st.main) + '</div><div class="flt-sub" id="flt-sub">' + esc(st.sub) + '</div></div>' +
+      '<div class="flt-grid">' +
+        '<button type="button" class="flt-cell flt-gate" data-act="flt-gate" data-flt="' + sel + '"><span>閘口（點擊設定）</span><b id="flt-gate">' + (gate ? esc(gate) : '未公佈') + '</b></button>' +
+        '<div class="flt-cell"><span>開始登機</span><b>' + fmtBjtHM(t.board) + '</b></div>' +
+        '<div class="flt-cell"><span>閘口關閉</span><b>' + fmtBjtHM(t.close) + '</b></div>' +
+      '</div>' +
+      '<div class="flt-foot"><span>出行人：' + esc((f.passengers || []).join('、')) + '</span>' +
+        (f.airportLink ? '<a class="flt-link" href="' + esc(f.airportLink.url) + '" target="_blank" rel="noopener">' + esc(f.airportLink.label) + ' ›</a>' : '') + '</div>' +
+      '</div>';
+  }
+  function rerenderFlightCard() {
+    var card = $('#flt-card');
+    if (!card) { renderToday(); return; }
+    card.outerHTML = renderFlightCard();
+    updateFlightLive();
+  }
+  function updateFlightLive() {
+    var card = $('#flt-card');
+    if (!card) return;
+    var f = flightById(state.flightSel);
+    if (!f) return;
+    var nowMs = Date.now() + nowOffset;
+    var st = flightStatus(f, nowMs);
+    var m = $('#flt-main'), sb = $('#flt-sub'), bd = $('#flt-badge-txt');
+    if (m && m.textContent !== st.main) m.textContent = st.main;
+    if (sb && sb.textContent !== st.sub) sb.textContent = st.sub;
+    if (bd && bd.textContent !== st.badge) bd.textContent = st.badge;
+    card.classList.toggle('flt-board', st.phase === 'board' || st.phase === 'closing');
+    card.classList.toggle('flt-air', st.phase === 'inflight');
+  }
+  function editFlightGate(id) {
+    var f = flightById(id);
+    if (!f) return;
+    var cur = state.flightGates[id] || '';
+    var v = window.prompt('輸入 ' + f.flightNo + '（' + f.label + ' ' + shortDate(f.date) + '）嘅閘口／登機口，例如 B12、104。\n留空再按確定 = 清除。', cur);
+    if (v === null) return;
+    v = String(v).trim().slice(0, 12);
+    if (v) state.flightGates[id] = v; else delete state.flightGates[id];
+    saveJSON('bjtrip.flightgates.v1', state.flightGates);
+    rerenderFlightCard();
+    showToast(v ? '已更新 ' + f.flightNo + ' 閘口：' + v : '已清除 ' + f.flightNo + ' 閘口', 1800);
+  }
+
+  // ------------------------------------------------------------------
   // 啟動
   // ------------------------------------------------------------------
   function init() {
@@ -2608,7 +2729,8 @@
     buildViewLink: buildViewLink, enterOwnerMode: enterOwnerMode, isOwner: isOwner,
     poiLinks: poiLinks, openNearSheet: openNearSheet, nearInfoFor: nearInfoFor, amapNearUrl: amapNearUrl,
     buildOfflineTileList: buildOfflineTileList, preloadOfflineMap: preloadOfflineMap, updateOfflineCard: updateOfflineCard,
-    t2s: t2s, getLang: getLang
+    t2s: t2s, getLang: getLang,
+    flightTimes: flightTimes, flightStatus: flightStatus, renderFlightCard: renderFlightCard
   };
 
   function selfTest() {
