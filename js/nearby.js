@@ -51,8 +51,10 @@ window.TRIP_NEAR = {
     yonghegong: "wudaoying",
     guomao: "guomao",
     lanna: "guomao",
-    /* 1/9 軍都山 */
-    jundushan: "jundushan",
+    /* 1/9 慕田峪長城（取代軍都山滑雪） */
+    mutianyu: "mutianyu",
+    schoolhouse: "mutianyu",
+    brickyard: "mutianyu",
     /* 1/10 天壇 */
     tiantan: "tiantan",
     qiniandian: "tiantan",
@@ -286,28 +288,28 @@ window.TRIP_NEAR = {
       ]
     },
 
-    /* ================= 軍都山滑雪場・崔村鎮 ================= */
-    jundushan: {
-      label: "軍都山滑雪場一帶",
-      dpKw: "昌平 美食",
+    /* ================= 慕田峪長城・北溝村 ================= */
+    mutianyu: {
+      label: "慕田峪長城・北溝村一帶",
+      dpKw: "慕田峪 美食",
       picks: [
         {
-          name: "軍都山滑雪場餐廳（雪場內）", kw: "军都山滑雪场",
-          cuisine: "雪場簡餐・快餐", price: "人均 ¥40–80",
-          why: "雪場內餐廳／小食亭，滑完直接食，唔使再搵路。",
-          lat: 40.2380, lng: 116.3245, approx: true
+          name: "小園餐廳 The Schoolhouse（北溝村）", kw: "小园餐厅 慕田峪",
+          cuisine: "農場到餐桌・西式", price: "人均 ¥150–250",
+          why: "長城山腳北溝村，玻璃房＋花園，好食又好影；週六建議提前訂位。",
+          lat: 40.4302, lng: 116.5462, approx: true
         },
         {
-          name: "崔村鎮農家院", kw: "崔村镇 农家菜",
-          cuisine: "農家菜・柴鍋燉", price: "人均 ¥60–100",
-          why: "山腳農家院：柴雞燉蘑菇、貼餅子、虹鱒魚，出發前後醫肚。",
-          lat: 40.2290, lng: 116.3080, approx: true
+          name: "瓦廠酒店 The Brickyard（北溝村）", kw: "瓦厂酒店 怀柔",
+          cuisine: "玻璃房餐廳・咖啡", price: "人均 ¥150–250",
+          why: "舊磚廠改建，落地玻璃望長城山景；咖啡、早午餐、西餐，坐低休息一流。",
+          lat: 40.4312, lng: 116.5450, approx: true
         },
         {
-          name: "昌平城區（商場餐廳）", kw: "昌平 美食",
-          cuisine: "商場餐廳・火鍋", price: "人均 ¥60–150",
-          why: "返市區方向經昌平城區，有商場餐廳同火鍋，選擇較多。",
-          lat: 40.2205, lng: 116.2310, approx: true
+          name: "懷柔虹鱒魚農家菜（渤海鎮一帶）", kw: "怀柔 虹鳟鱼",
+          cuisine: "農家菜・烤虹鱒魚", price: "人均 ¥80–120",
+          why: "懷柔名物：烤虹鱒魚、虹鱒魚生魚片、柴雞燉蘑菇；山腳農家院，抵食夾大件。",
+          lat: 40.4080, lng: 116.5280, approx: true
         }
       ]
     },
