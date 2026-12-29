@@ -100,6 +100,7 @@ window.TRIP_LINKS = {
   },
   yuanmingyuan: {
     kw: "圆明园",
+    web: [{ label: "圓明園官網", url: "https://www.yuanmingyuanpark.cn/" }],
     wechat: [{ name: "圆明园遗址公园", kind: "account", note: "官方公眾號（購票・導覽）" }]
   },
   yunhaiyao: { kw: "云海肴 西苑龙湖店" },
@@ -143,6 +144,7 @@ window.TRIP_LINKS = {
   },
   guobo: {
     kw: "中国国家博物馆",
+    web: [{ label: "國家博物館官網", url: "https://www.chnmuseum.cn/" }],
     wechat: [{ name: "中国国家博物馆", kind: "account", note: "官方公眾號（參觀預約）" }]
   },
   tiananmen: { kw: "天安门广场" },
