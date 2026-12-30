@@ -397,6 +397,7 @@
         '<div class="hero-sub">' + esc(tp.day.title) + '</div>' +
         '<div class="hero-progress"><div class="bar"><i style="width:' + pct + '%"></i></div><span>已完成 ' + done + '／' + total + ' 項</span></div>' +
         '</div>';
+      html += renderReminderCard(tp.day);
       html += renderNextCard(f);
       html += renderWeatherCard();
       html += '<div class="card geo-card" id="geo-card">' + geoCardHtml() + '</div>';
@@ -744,7 +745,7 @@
       '<div class="plan-date">' + fmtDate(day.date) + (isToday ? '<span class="today-badge">今天</span>' : '') + '</div>' +
       '<div class="plan-title">' + esc(day.title) + '</div>' +
       '<div class="plan-meta"><span>' + day.items.length + ' 個行程</span></div>' +
-      '</div><div class="timeline">';
+      '</div>' + renderReminderCard(day) + '<div class="timeline">';
 
     var nowLineDone = false;
     for (var i = 0; i < day.items.length; i++) {
@@ -2104,8 +2105,8 @@
   var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=39.9042&longitude=116.4074' +
     '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,showers,weather_code,cloud_cover,wind_speed_10m,is_day' +
     '&hourly=uv_index,precipitation_probability,temperature_2m,weather_code,is_day' +
-    '&daily=uv_index_max,precipitation_probability_max,temperature_2m_max,temperature_2m_min' +
-    '&timezone=Asia%2FShanghai&forecast_days=2';
+    '&daily=weather_code,uv_index_max,precipitation_probability_max,precipitation_sum,temperature_2m_max,temperature_2m_min,wind_speed_10m_max' +
+    '&timezone=Asia%2FShanghai&forecast_days=16';
 
   /* ---- 官方實況：中國氣象局 weather.cma.cn・北京站 54511（北京市氣象台觀測站）----
    * 免 API Key；回應帶 Access-Control-Allow-Origin: *，但會擋「外站 Referer」→ 必須 no-referrer。
@@ -2333,6 +2334,21 @@
     var tMax = (d.temperature_2m_max && d.temperature_2m_max.length) ? toNum(d.temperature_2m_max[0]) : null;
     var tMin = (d.temperature_2m_min && d.temperature_2m_min.length) ? toNum(d.temperature_2m_min[0]) : null;
     var info = wxInfo(cur.weather_code, cur.is_day);
+    // 每日預報（16 日：俾每日溫馨提醒按當日天氣調整帶備提示）
+    var days = {};
+    if (d.time && d.time.length) {
+      for (var di = 0; di < d.time.length; di++) {
+        days[d.time[di]] = {
+          tMax: toNum(d.temperature_2m_max ? d.temperature_2m_max[di] : null),
+          tMin: toNum(d.temperature_2m_min ? d.temperature_2m_min[di] : null),
+          pop: toNum(d.precipitation_probability_max ? d.precipitation_probability_max[di] : null),
+          precip: toNum(d.precipitation_sum ? d.precipitation_sum[di] : null),
+          uv: toNum(d.uv_index_max ? d.uv_index_max[di] : null),
+          wind: toNum(d.wind_speed_10m_max ? d.wind_speed_10m_max[di] : null),
+          code: (d.weather_code && d.weather_code[di] != null) ? d.weather_code[di] : null
+        };
+      }
+    }
     // 未來 24 小時（每小時：時間、溫度、天氣代碼、降雨機率）
     var hours = [];
     if (idx >= 0 && h.time) {
@@ -2348,6 +2364,7 @@
     }
     return {
       hours: hours,
+      days: days,
       apiTime: cur.time || '',
       temp: toNum(cur.temperature_2m),
       feels: toNum(cur.apparent_temperature),
@@ -2381,7 +2398,7 @@
   function fetchWeather(force) {
     var w = state.weather;
     if (w.loading) return;
-    if (!force && w.data && (Date.now() - w.ts) < WX_TTL) return;
+    if (!force && w.data && w.data.days && (Date.now() - w.ts) < WX_TTL) return;
     if (typeof fetch !== 'function') return;
     w.loading = true;
     w.lastTry = Date.now();
@@ -2398,6 +2415,7 @@
         state.weather = { data: data, ts: Date.now(), status: 'ok', loading: false, error: null, cached: false, lastTry: Date.now() };
         saveJSON(WX_KEY, { ts: state.weather.ts, data: data });
         refreshWeatherUI();
+        refreshReminderCards();
       })
       .catch(function (e) {
         clearTimeout(timer);
@@ -2408,6 +2426,68 @@
         else { curW.status = 'error'; }
         refreshWeatherUI();
       });
+  }
+
+  // ------------------------------------------------------------------
+  // 每日溫馨提醒（當日活動 tips + 當日天氣預報）
+  // ------------------------------------------------------------------
+  function reminderData(date) { return (window.TRIP_REMINDERS || {})[date] || []; }
+  function reminderWeather(date) {
+    var w = state.weather && state.weather.data;
+    var d = w && w.days && w.days[date];
+    if (!d || d.tMin == null || d.tMax == null) return null;
+    var info = wxInfo(d.code, 1);
+    return { d: d, icon: info.icon, text: info.text };
+  }
+  function reminderWeatherLine(date) {
+    var rw = reminderWeather(date);
+    if (!rw) return '北京 1 月約 -8～3°C（預報未覆蓋／離線）';
+    var d = rw.d;
+    var code = d.code;
+    var wetCode = code != null && ((code >= 51 && code <= 67) || (code >= 71 && code <= 77) || (code >= 80 && code <= 86) || code >= 95);
+    var s = rw.icon + ' ' + Math.round(d.tMin) + '～' + Math.round(d.tMax) + '°C・' + rw.text;
+    if (d.pop != null && (d.pop >= 10 || wetCode)) s += '・降雨 ' + Math.round(d.pop) + '%';
+    if (d.wind != null && d.wind >= 18) s += '・風 ' + Math.round(d.wind) + ' km/h';
+    return s;
+  }
+  function reminderWeatherTip(date) {
+    var rw = reminderWeather(date);
+    if (!rw) return '北京 1 月嚴寒（約 -8～3°C）：羽絨、帽、手套、暖包必備。';
+    var d = rw.d;
+    var code = d.code;
+    var snow = code != null && ((code >= 71 && code <= 77) || code === 85 || code === 86);
+    var rain = code != null && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95);
+    if ((d.pop != null && d.pop >= 30) || snow || rain) {
+      return (snow ? '預報有雪' : '可能有雨／雪') + (d.pop != null ? '（' + Math.round(d.pop) + '%）' : '') + '：帶摺疊傘、防滑鞋，電子器材加防水袋。';
+    }
+    if (d.tMin <= -8) return '預報最低 ' + Math.round(d.tMin) + '°C，早晚嚴寒：暖包、厚襪、手套；手機／相機電池放內袋保溫。';
+    if (d.tMin <= -4) return '預報最低 ' + Math.round(d.tMin) + '°C，早晚寒冷：羽絨、帽、手套、暖包。';
+    if (d.wind != null && d.wind >= 18) return '風較大（約 ' + Math.round(d.wind) + ' km/h）：防風帽／頸巾，帽要戴穩。';
+    if (d.uv != null && d.uv >= 3) return '紫外線較強（UV ' + Number(d.uv).toFixed(1) + '）：太陽眼鏡、防曬霜。';
+    if (d.tMax != null && d.tMax <= 0) return '全日約 0°C 以下：羽絨＋防風外套，暖足貼。';
+    return '日夜溫差大：洋蔥式穿法（保暖內衣＋中層＋羽絨），進室內可加減。';
+  }
+  function renderReminderCard(day) {
+    if (!day) return '';
+    var tips = reminderData(day.date).slice();
+    tips.push(reminderWeatherTip(day.date));
+    // 每日最多 4 條（3 條活動 + 1 條天氣）
+    tips = tips.slice(0, 4);
+    return '<div class="card day-reminder" data-reminder-date="' + esc(day.date) + '">' +
+      '<div class="rm-head"><span class="rm-title"><span class="rm-ic" aria-hidden="true">💡</span>溫馨提醒</span>' +
+        '<span class="rm-wx">' + esc(reminderWeatherLine(day.date)) + '</span></div>' +
+      '<ul class="rm-list">' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      '</div>';
+  }
+  function refreshReminderCards() {
+    $$('.day-reminder[data-reminder-date]').forEach(function (el) {
+      var date = el.getAttribute('data-reminder-date');
+      var day = dayOfKey(date);
+      if (!day || !el.parentNode) return;
+      var tmp = document.createElement('div');
+      tmp.innerHTML = renderReminderCard(day);
+      if (tmp.firstChild) el.parentNode.replaceChild(tmp.firstChild, el);
+    });
   }
 
   function fmtTemp1(v) { return v == null ? '—' : Number(v).toFixed(1); }
