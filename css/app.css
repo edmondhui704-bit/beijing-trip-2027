@@ -1051,6 +1051,57 @@ button.tl-row-btn:active { background: #FAF6F0; border-radius: 12px; }
 .day-chip.active.is-today::after { background: #FFE2A8; }
 
 #plan-content { padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); }
+/* ---------------------------------------------------------------------
+ * 每日溫馨提醒（每日頂部：活動＋天氣）
+ * ------------------------------------------------------------------- */
+.day-reminder {
+  margin: 0 0 12px;
+  padding: 11px 14px 10px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF7EA 100%);
+  border: 1.5px solid #F0DFC6;
+}
+.rm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  margin-bottom: 5px;
+}
+.rm-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #8A4B12;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+.rm-ic { font-size: 14px; line-height: 1; }
+.rm-wx {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #EAF3FD;
+  color: #1F5FA8;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rm-list { margin: 0; padding: 0 0 0 17px; }
+.rm-list li {
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.rm-list li::marker { color: #C98A2E; }
+
 .plan-head { padding: 4px 2px 14px; }
 .plan-date {
   display: flex;
